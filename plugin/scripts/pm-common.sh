@@ -51,6 +51,12 @@ pm_mtime() {
 #   loop contained_by  (17 x is-ancestor)           : 1148 ms
 #   tujuh perintah git tunggal lainnya              :  ~700 ms
 #
+# Kedua loop itu sudah diganti (lihat pm-context.sh): biayanya tumbuh linear
+# dengan jumlah ref, dan di tif-bsm (514 ref) satu cache miss butuh lebih dari
+# 5 menit - hook SessionStart terbunuh timeout sebelum briefing terkirim.
+# Sekarang cache miss di repo itu ~2,7 detik. Cache tetap perlu: repo besar
+# membuat setiap pemanggilan git tunggal 250-550 ms.
+#
 # Tanpa cache, UserPromptSubmit membayar itu di SETIAP prompt - dan sejak memory
 # bisa aktif untuk beberapa repo sekaligus, sampai tiga kali lipat.
 #

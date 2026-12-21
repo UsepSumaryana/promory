@@ -85,31 +85,90 @@ echo "worktree: $ROOT"
 echo "branch: $BRANCH"
 echo "branch_slug: $BSLUG"
 
+# --- daftar ref kandidat ---------------------------------------------------
+# Versi sebelumnya memanggil git SEKALI PER REF: merge-base + rev-list untuk
+# parent, is-ancestor untuk contained_by. Di repo kecil tidak terasa, tapi
+# tif-bsm punya 514 ref (114 lokal + 400 remote) - sekitar 1.500 proses git,
+# masing-masing ~150-190 ms di Windows. Skripnya butuh lebih dari 5 menit, hook
+# SessionStart terbunuh oleh timeout di detik ke-58-60, dan briefing tidak
+# pernah sampai ke sesi. Kedua pertanyaan di bawah kini dijawab dengan
+# `git for-each-ref --contains/--no-contains`, yang memeriksa semua ref dalam
+# satu proses.
+#
+# Symref (refs/remotes/origin/HEAD, yang nama pendeknya "origin" di git modern)
+# dibuang lewat %(symref): ia hanya alias branch lain. Versi lama menyaringnya
+# dengan `grep -v 'HEAD$'`, yang meloloskan "origin" sebagai calon induk.
+#
+# Hasilnya dicetak ke stdout, satu nama per baris, dikurangi branch saat ini
+# (dan origin/<branch> bila $2 = skip-upstream).
+refs_where() {
+  git for-each-ref $1 \
+    --format='%(if)%(symref)%(then)%(else)%(refname:short)%(end)' \
+    refs/heads refs/remotes 2>/dev/null |
+  while IFS= read -r _b; do
+    [ -n "$_b" ] || continue
+    [ "$_b" = "$BRANCH" ] && continue
+    [ "${2:-}" = skip-upstream ] && [ "$_b" = "origin/$BRANCH" ] && continue
+    printf '%s\n' "$_b"
+  done
+}
+
 # --- parent branch: branch lain yang paling baru divergen dari HEAD ---
-BEST=""; BESTN=""
-for b in $(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null | grep -v 'HEAD$'); do
-  [ "$b" = "$BRANCH" ] && continue
-  [ "$b" = "origin/$BRANCH" ] && continue
-  mb="$(git merge-base HEAD "$b" 2>/dev/null)" || continue
-  [ -z "$mb" ] && continue
-  n="$(git rev-list --count "$mb..HEAD" 2>/dev/null)" || continue
-  [ "$n" = "0" ] && continue
-  if [ -z "$BESTN" ] || [ "$n" -lt "$BESTN" ]; then BESTN="$n"; BEST="$b"; fi
-done
+# Ref yang memuat HEAD tidak bisa jadi induk (jaraknya nol), jadi yang dicari
+# adalah ancestor first-parent terdekat HEAD~k yang termuat di ref lain yang
+# TIDAK memuat HEAD. Sifatnya monoton - ref yang memuat HEAD~k juga memuat
+# HEAD~(k+1) - sehingga k terkecil itu bisa dicari dengan pencarian eksponensial
+# lalu biner: ~2 log2(k) pemanggilan git, bukan 2 per ref. Di tif-bsm: <1 detik.
+#
+# Perbedaan semantik yang disadari: versi lama memilih ref dengan
+# `rev-list --count merge-base..HEAD` terkecil di antara SEMUA ref, termasuk
+# merge-base yang jatuh di sisi branch yang di-merge masuk. Versi ini menelusuri
+# jalur first-parent saja. Untuk pola branch biasa hasilnya sama; hasilnya tetap
+# berlabel tebakan, dan agent mengoreksinya lewat merged_in/contained_by.
+# Jika beberapa ref seri di k yang sama, ref pertama menurut urutan for-each-ref
+# (alfabetis) yang menang - sama dengan aturan seri versi lama.
+BEST=""; BESTN=""; FORK=""
+DEPTH="$(git rev-list --first-parent --count HEAD 2>/dev/null)"
+case "$DEPTH" in ''|*[!0-9]*) DEPTH=0 ;; esac
+parent_at() { refs_where "--contains HEAD~$1 --no-contains HEAD" skip-upstream | head -1; }
+if [ "$DEPTH" -gt 1 ]; then
+  MAXK=$((DEPTH - 1))
+  LO=0; HI=1; HIT=""
+  # Eksponensial: cari HI pertama yang punya kandidat.
+  while :; do
+    HIT="$(parent_at "$HI")"
+    [ -n "$HIT" ] && break
+    LO=$HI
+    [ "$HI" -ge "$MAXK" ] && break
+    HI=$((HI * 2)); [ "$HI" -gt "$MAXK" ] && HI=$MAXK
+  done
+  if [ -n "$HIT" ]; then
+    # Biner di (LO, HI]: LO tanpa kandidat, HI dengan kandidat.
+    while [ $((HI - LO)) -gt 1 ]; do
+      MID=$(( (LO + HI) / 2 ))
+      M="$(parent_at "$MID")"
+      if [ -n "$M" ]; then HI=$MID; HIT="$M"; else LO=$MID; fi
+    done
+    BEST="$HIT"
+    FORK="$(git merge-base HEAD "$BEST" 2>/dev/null)"
+    [ -n "$FORK" ] && BESTN="$(git rev-list --count "$FORK..HEAD" 2>/dev/null)"
+  fi
+fi
 echo "parent_branch: ${BEST:-unknown}"
 echo "commits_since_fork: ${BESTN:-0}"
-[ -n "$BEST" ] && echo "fork_point: $(git merge-base HEAD "$BEST")"
+[ -n "$FORK" ] && echo "fork_point: $FORK"
 
 # --- branch yang sudah memuat seluruh isi branch ini (HEAD adalah ancestor-nya) ---
-# Loop parent di atas melewatkan kandidat dengan ahead=0, dan justru itulah tanda
-# bahwa pekerjaan branch ini sudah ter-merge ke sana.
+# Pencarian parent di atas melewatkan ref yang memuat HEAD, dan justru itulah
+# tanda bahwa pekerjaan branch ini sudah ter-merge ke sana. origin/<branch> ikut
+# dicantumkan, sama seperti versi lama; promote.mjs di server yang menyaringnya.
 echo "contained_by:"
-FOUND=0
-for b in $(git for-each-ref --format='%(refname:short)' refs/heads refs/remotes 2>/dev/null | grep -v 'HEAD$'); do
-  [ "$b" = "$BRANCH" ] && continue
-  git merge-base --is-ancestor HEAD "$b" 2>/dev/null && { echo "  - $b"; FOUND=1; }
-done
-[ "$FOUND" = "0" ] && echo "  (none)"
+CONTAINED="$(refs_where "--contains HEAD")"
+if [ -n "$CONTAINED" ]; then
+  printf '%s\n' "$CONTAINED" | sed 's/^/  - /'
+else
+  echo "  (none)"
+fi
 
 # --- branch yang pernah di-merge masuk ke branch ini ---
 echo "merged_in:"
