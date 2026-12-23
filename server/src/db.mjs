@@ -103,6 +103,15 @@ export function openDb(path) {
       canonical_slug TEXT NOT NULL,
       created_at     TEXT NOT NULL
     );
+    -- Nama lama -> nama sekarang, diisi saat repo diganti nama atau digabung.
+    -- repo_identity saja tidak cukup: klien tanpa commit root (clone shallow,
+    -- plugin lama) hanya mengirim slug, dan slug lama itu akan menghidupkan lagi
+    -- repo yang baru saja dibereskan.
+    CREATE TABLE IF NOT EXISTS repo_alias (
+      slug           TEXT PRIMARY KEY,
+      canonical_slug TEXT NOT NULL,
+      created_at     TEXT NOT NULL
+    );
   `);
 
   // --- migrasi bertahap, aman dijalankan berulang ---

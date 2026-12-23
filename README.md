@@ -104,13 +104,13 @@ Slug sendiri diturunkan dari URL remote dan dinormalisasi (skema, `user@`, port,
 
 Batasnya: clone **shallow** (`--depth`) tidak punya commit root yang sebenarnya. Script menandainya dan server mengabaikan nilainya, jatuh kembali ke slug apa adanya.
 
-Repo yang sudah terbelah sebelum penyatuan ini ada dibereskan di VPS:
+Repo yang sudah terbelah sebelum penyatuan ini ada dibereskan lewat GUI, tab **Repo**, tombol **Gabungkan**. Lewat shell VPS:
 
 ```bash
 node src/admin.mjs merge-repo <slug-asal> <slug-tujuan> <commit-root>
 ```
 
-Entri berpindah, ADR dinomori ulang di tujuan, dan judul yang bentrok **dilewati serta dilaporkan** — menggabungkan dua tulisan berbeda dengan judul sama adalah keputusan manusia.
+Entri berpindah dan ADR dinomori ulang di tujuan. Judul yang bentrok ikut pindah dengan tanda `(dari <slug-asal>)`: menggabungkan dua tulisan berbeda dengan judul sama adalah keputusan manusia. Nama lama disimpan di `repo_alias` dan terus mengarah ke tujuan, jadi klien tanpa commit root pun tidak menghidupkan lagi repo yang sudah digabung.
 
 ## Retrieval tiga tahap (untuk skala ribuan entri)
 
@@ -155,6 +155,10 @@ Kalau nanti terbukti masih terlalu sering terlewat, langkah berikutnya adalah ho
 Ada di `/ui` pada server yang sama, hanya untuk token ber-peran admin. Fungsinya: menjelajah dan mencari memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta mengelola anggota (buat token, rotasi, nonaktifkan, ubah peran).
 
 Peta di atas tab **Memory** dan **Pemakaian** menampilkan satu sel per entri: berwarna menurut tipe di tab pertama, menyala menurut jumlah pemakaian di tab kedua. Sel kosong berarti entri itu belum pernah dipakai. Klik sel untuk membuka entrinya, atau klik nama tipe untuk menyaring daftar.
+
+Tab **Repo** memuat semua repo, termasuk yang pernah dibuka tetapi belum berisi. Di sana repo bisa dicari, diurutkan, diganti nama, digabung, dan dihapus (dengan cadangan JSON). Repo yang namanya mirip ditandai **Mungkin kembar**; itu dugaan dari nama saja. Anggota tidak perlu mengubah apa pun setelah repo diganti nama atau digabung. Untuk berpindah repo dari halaman mana pun, tekan `Ctrl+K`.
+
+**Preferensi** di kiri bawah mengatur tema (ikut perangkat, gelap, terang), warna aksen, jarak daftar, animasi, dan halaman pertama. Pilihannya tersimpan di browser, bukan di server.
 
 Kurasi manusia inilah jawaban atas risiko terbesar memory bersama: agent bisa menulis fakta yang salah, dan tanpa tempat untuk memperbaikinya, kesalahan itu menyebar ke seluruh tim.
 

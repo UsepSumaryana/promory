@@ -57,17 +57,17 @@ switch (cmd) {
   }
   case 'merge-repo': {
     // Membereskan repo yang memory-nya terbelah karena slug berbeda pada repo
-    // git yang sama. Commit root opsional: bila diberikan, tujuan sekaligus
-    // ditetapkan sebagai slug kanonis supaya tidak terbelah lagi.
+    // git yang sama. Nama lama diarahkan ke tujuan. Commit root opsional, untuk
+    // clone yang root-nya belum pernah tercatat.
     const to = process.argv[4];
     const root = process.argv[5];
     if (!arg || !to) throw new Error('Pakai: node src/admin.mjs merge-repo <slug-asal> <slug-tujuan> [commit-root]');
     const r = mergeRepo(db, { from: arg, to, rootCommit: root, actor: 'cli' });
     console.log(`Dipindah ke '${to}': ${r.movedEntries} entri, ${r.movedAdrs} ADR, ${r.movedLineage} lineage.`);
-    if (r.skippedEntries.length) {
+    if (r.retitled.length) {
       console.log(`
-Dilewati karena judulnya sudah ada di tujuan (${r.skippedEntries.length}) — periksa manual:`);
-      for (const t of r.skippedEntries) console.log(`  - ${t}`);
+Judulnya sudah ada di tujuan, jadi diberi tanda asal (${r.retitled.length}) — periksa manual:`);
+      for (const t of r.retitled) console.log(`  - ${t}`);
     }
     if (root) console.log(`
 Commit root ${root.slice(0, 10)} kini dipetakan ke '${to}'.`);

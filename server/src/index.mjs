@@ -565,7 +565,7 @@ const httpServer = createServer(async (req, res) => {
     try {
       await handleAdminApi(db, req, res, user, url);
     } catch (err) {
-      res.writeHead(400, { 'content-type': 'application/json' });
+      res.writeHead(err.status ?? 400, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: err.message }));
     }
     return;

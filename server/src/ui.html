@@ -11,25 +11,47 @@
      CSP itu juga alasan font-nya dari sistem: tidak ada yang diunduh dari luar. -->
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+/* Preferensi dipasang sebelum halaman digambar, supaya tidak berkedip dari satu
+   tema ke tema lain. Disimpan per browser, bukan di server. */
+const PREFS = { theme: 'auto', accent: 'oranye', density: 'lega', motion: 'auto', start: 'entries' };
+const pref = { ...PREFS };
+try { Object.assign(pref, JSON.parse(localStorage.getItem('pm_prefs'))); } catch { /* isian rusak: pakai bawaan */ }
+const lightSystem = matchMedia('(prefers-color-scheme: light)');
+function applyPrefs() {
+  const d = document.documentElement.dataset;
+  d.theme = pref.theme === 'auto' ? (lightSystem.matches ? 'light' : 'dark') : pref.theme;
+  d.accent = pref.accent;
+  d.density = pref.density;
+  d.motion = pref.motion;
+}
+lightSystem.addEventListener('change', applyPrefs);
+applyPrefs();
+</script>
 <style>
   :root {
+    color-scheme:dark;
     --bg:#0a0f1f; --panel:#111830; --raise:#1a2342; --line:#27325a; --line-strong:#6574ad;
     --ink:#e9edfb; --muted:#a3afd3;
-    --accent:#ff8a4c; --on-accent:#1b0d04; --danger:#ff8095; --on-danger:#24040b; --ok:#6fe0a8; --warn:#ffc46b;
+    --on-accent:#1b0d04; --danger:#ff8095; --on-danger:#24040b; --ok:#6fe0a8; --warn:#ffc46b;
     --scrim:rgba(3,6,16,.72); --tl:.77; --tc:.135;
     --display:Bahnschrift,"DIN Alternate","Avenir Next",ui-sans-serif,system-ui,sans-serif;
     --body:"Segoe UI Variable Text","Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;
     --mono:"Cascadia Code","SF Mono",ui-monospace,Menlo,Consolas,monospace;
     --ease:cubic-bezier(.2,.7,.2,1);
   }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg:#eceff8; --panel:#fbfcff; --raise:#dfe5f5; --line:#c9d1e8; --line-strong:#7482b0;
-      --ink:#131a33; --muted:#4d5a80;
-      --accent:#b8410e; --on-accent:#fff; --danger:#b3183a; --on-danger:#fff; --ok:#126b43; --warn:#855300;
-      --scrim:rgba(19,26,51,.5); --tl:.6; --tc:.15;
-    }
+  [data-theme=light] {
+    color-scheme:light;
+    --bg:#eceff8; --panel:#fbfcff; --raise:#dfe5f5; --line:#c9d1e8; --line-strong:#7482b0;
+    --ink:#131a33; --muted:#4d5a80;
+    --on-accent:#fff; --danger:#b3183a; --on-danger:#fff; --ok:#126b43; --warn:#855300;
+    --scrim:rgba(19,26,51,.5); --tl:.6; --tc:.15;
   }
+  /* --a gelap, --b terang; contoh warna di Preferensi memakai aturan yang sama. */
+  [data-accent=oranye] { --a:#ff8a4c; --b:#b8410e } [data-accent=sian] { --a:#45cfe6; --b:#0b6478 }
+  [data-accent=limau] { --a:#b9e04e; --b:#4a6500 } [data-accent=ungu] { --a:#b9a0ff; --b:#6236c9 }
+  [data-accent] { --accent:var(--a) }
+  [data-theme=light][data-accent], [data-theme=light] [data-accent] { --accent:var(--b) }
 
   * { box-sizing:border-box }
   html { scrollbar-color:var(--line-strong) transparent; scrollbar-gutter:stable }
@@ -49,7 +71,7 @@
            transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease) }
   button:hover { background:var(--raise) }
   button:active { background:var(--line) }
-  button:disabled { opacity:.5; cursor:progress }
+  button:disabled { opacity:.5; cursor:default }
   button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600 }
   button.primary:hover { background:color-mix(in srgb, var(--accent) 86%, var(--ink)) }
   button.danger { color:var(--danger) }
@@ -73,8 +95,10 @@
   .mark { display:grid; grid-template-columns:repeat(3,6px); gap:2px; flex:none }
   .mark i { height:6px; background:var(--line-strong) }
   .mark i.on { background:var(--accent); box-shadow:0 0 9px color-mix(in srgb, var(--accent) 75%, transparent) }
-  .side .field { padding:0 8px }
-  .side select { font-size:14px }
+  .pick { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:1px 10px; margin:0 8px; padding:8px 11px; text-align:left; background:var(--bg) }
+  .pick small { grid-column:1; font-size:13px; color:var(--muted) }
+  .pick b { grid-column:1; font:500 13px/1.45 var(--mono); overflow-wrap:anywhere }
+  .pick svg { grid-column:2; grid-row:1 / 3; color:var(--muted) }
   nav { display:flex; flex-direction:column; gap:2px }
   nav .group { font-size:13px; color:var(--muted); padding:0 10px 6px }
   nav .group + .group, nav button + .group { padding-top:18px }
@@ -83,8 +107,10 @@
   nav button:hover { color:var(--ink) }
   nav button[aria-current=page] { background:var(--raise); color:var(--ink); font-weight:600 }
   nav button[aria-current=page] svg { color:var(--accent) }
-  .who { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
-         padding:12px 0 0 10px; border-top:1px solid var(--line); font-size:13px }
+  .who { margin-top:auto; display:grid; gap:6px; padding:12px 0 0; border-top:1px solid var(--line); font-size:13px }
+  .who > div:first-child { padding:0 10px }
+  .who > div + div { display:flex; justify-content:space-between }
+  .who button { display:inline-flex; align-items:center; gap:8px }
   .who b { display:block; font-weight:600; font-size:14px; overflow-wrap:anywhere }
   .stage { min-width:0; padding:26px clamp(16px,3vw,40px) 64px; outline:none }
   .stage > * { max-width:1240px }
@@ -159,6 +185,42 @@
   .note { max-width:76ch; font-size:14px; color:var(--muted); margin-bottom:22px }
   .invite { display:grid; grid-template-columns:minmax(180px,320px) 150px auto; gap:12px; align-items:end; justify-content:start; margin-bottom:12px }
 
+  /* ---------- perawatan repo ---------- */
+  .tools { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 20px; margin-bottom:14px }
+  .chips { display:flex; flex-wrap:wrap; gap:4px }
+  .chips button { min-height:36px; padding:0 11px; border-color:transparent; font-weight:400 }
+  .chips button[aria-pressed=true] { background:var(--raise); border-color:var(--line-strong) }
+  .sort { display:flex; align-items:center; gap:9px; font-size:13px; color:var(--muted) }
+  .sort select { width:auto; min-height:36px; padding:5px 9px; font-size:14px }
+  .link { display:block; min-height:0; padding:3px 0; border:0; background:none; font:500 14px/1.45 var(--mono); text-align:left; overflow-wrap:anywhere }
+  .link:hover, .hint:hover { background:none; text-decoration:underline; text-underline-offset:3px }
+  .hint { display:block; min-height:0; padding:3px 0; border:0; background:none; font-size:13px; font-weight:400; color:var(--warn); text-align:left; overflow-wrap:anywhere }
+  .repos td:first-child { min-width:250px }
+  .repos small { display:block; font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+  .size { display:flex; align-items:center; gap:10px; min-width:172px }
+  .strip { display:flex; gap:1px; height:11px; min-width:4px } .strip i { background:var(--t); min-width:1px }
+  .finder { display:grid; gap:10px }
+  .finder ul { list-style:none; margin:0; padding:0; height:min(400px,52dvh); overflow-y:auto; border-top:1px solid var(--line) }
+  .finder li { display:flex; justify-content:space-between; gap:16px; padding:10px 11px; border-bottom:1px solid var(--line); cursor:pointer; font-size:14px }
+  .finder li > span:first-child { font:14px/1.5 var(--mono); overflow-wrap:anywhere }
+  .finder li > span + span { white-space:nowrap }
+  .finder li:hover, .finder li[aria-selected=true] { background:var(--raise) }
+  .finder li[aria-selected=true] { box-shadow:inset 3px 0 0 var(--accent) }
+
+  /* ---------- preferensi ---------- */
+  fieldset { border:0; margin:0; padding:0; min-width:0 }
+  legend { padding:0; margin-bottom:6px; font-size:13px; color:var(--muted) }
+  .seg { display:flex; flex-wrap:wrap; gap:6px }
+  .seg label { position:relative; display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 13px; border:1px solid var(--line-strong); border-radius:3px; cursor:pointer }
+  .seg label:hover { background:var(--raise) }
+  .seg input { position:absolute; inset:0; width:100%; min-height:0; height:100%; margin:0; opacity:0; cursor:pointer }
+  .seg label:has(:checked) { background:var(--raise); border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); font-weight:600 }
+  .seg label:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px }
+  [data-density=rapat] .item { padding:11px 0 } [data-density=rapat] .item .text { margin-top:4px }
+  [data-density=rapat] .meta { margin-top:1px }
+  [data-density=rapat] :is(th,td) { padding-top:5px; padding-bottom:5px }
+  [data-density=rapat] .finder li { padding-top:6px; padding-bottom:6px }
+
   /* ---------- dialog, pesan, masuk ---------- */
   dialog { border:1px solid var(--line-strong); border-radius:4px; background:var(--panel); color:var(--ink);
            padding:24px; max-width:680px; width:calc(100vw - 32px); max-height:calc(100dvh - 32px) }
@@ -187,13 +249,21 @@
   @media (max-width:860px) {
     .shell { grid-template-columns:minmax(0,1fr); align-content:start }
     .side { position:static; height:auto; gap:12px; padding:14px 16px 0; border-right:0; border-bottom:1px solid var(--line) }
-    .brand, .side .field { padding:0 }
-    .side .field > span, nav .group { display:none }
+    .brand { padding:0 } .pick { margin:0; min-height:44px }
+    .pick small, nav .group { display:none }
     nav { flex-direction:row; overflow-x:auto; margin:0 -16px; padding:2px 16px 8px }
     nav button { flex:none; min-height:44px; padding:0 12px }
     .who { order:-1; margin:0; padding:0; border:0; position:absolute; right:6px; top:2px }
-    .who > div { display:none }
-    input, select, .side select, textarea { font-size:16px; min-height:44px }
+    .who > div:first-child { display:none }
+    .who button span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+    .who button { min-width:44px; justify-content:center }
+    .repos thead { display:none }
+    .repos, .repos tbody { display:block }
+    .repos tr { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 14px; padding:13px 0; border-bottom:1px solid var(--line) }
+    .repos td { padding:0; border:0 } .repos td.num { display:none }
+    .repos td:first-child, .repos td.acts { grid-column:1 / -1; min-width:0 }
+    .chips button { min-height:44px } .link, .hint { min-height:32px }
+    input, select, .sort select, textarea { font-size:16px; min-height:44px }
     button { min-height:44px } .legend button { min-height:40px }
     .stage { padding-top:20px } .search { width:100% }
     .map { --cell:6px; padding:14px } .cells { gap:2px } .map.few { --cell:22px } .map.some { --cell:14px }
@@ -201,6 +271,7 @@
     .item .acts { margin:8px 0 0 -10px }
     .invite { grid-template-columns:minmax(0,1fr) }
   }
+  [data-motion=mati] :is(*, *::before, *::after) { animation:none !important; transition:none !important }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important } }
 </style>
 </head>
@@ -227,6 +298,10 @@ const ICONS = {
   lineage: 'M7 7.5v9M7 7.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM7 20.9a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM17 9.9a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM17 9.9c0 3.6-10 2.6-10 6.6',
   audit: 'M12 7v5.2l3.4 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
   users: 'M8 15.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12.5 11H21v3.5M17 11v3',
+  repos: 'M12 3l9 4.8-9 4.8-9-4.8zM3 12.3l9 4.8 9-4.8M3 16.7l9 4.8 9-4.8',
+  swap: 'M8 9l4-4 4 4M8 15l4 4 4-4',
+  prefs: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4z',
+  exit: 'M14 4h5v16h-5M4 12h11M11 8l4 4-4 4',
   search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8',
   pin: 'M9 3h6l-1 6 3.5 3.5h-11L10 9zM12 12.5V21',
 };
@@ -244,7 +319,8 @@ const icon = (name) => {
 
 const TYPES = ['gotcha', 'process', 'bispro', 'env', 'convention', 'reference', 'architecture', 'decision', 'people'];
 const PAGE = 60;
-const state = { token: localStorage.getItem('pm_token') || '', me: null, repo: null, repos: [], tab: 'entries', data: [], q: '', type: null, focus: null };
+const PREF_START = { entries: 'Memory', repos: 'Repo' };
+const state = { rq: '', rshow: 'semua', rsort: 'baru', token: localStorage.getItem('pm_token') || '', me: null, repo: localStorage.getItem('pm_repo'), repos: [], tab: pref.start in PREF_START ? pref.start : 'entries', data: [], q: '', type: null, focus: null };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -357,10 +433,22 @@ const TABS = {
   usage: ['Pemakaian', renderUsage, () => `/api/usage?repo=${encodeURIComponent(state.repo)}`],
   adrs: ['ADR', renderAdrs, () => `/api/adrs?repo=${encodeURIComponent(state.repo)}`],
   lineage: ['Lineage', renderLineage, () => `/api/lineage?repo=${encodeURIComponent(state.repo)}`],
+  repos: ['Repo', renderRepos, () => '/api/repos'],
   audit: ['Audit', renderAudit, () => '/api/audit?limit=150'],
   users: ['Akses', renderUsers, () => '/api/users'],
 };
 const PER_REPO = ['entries', 'usage', 'adrs', 'lineage'];
+const SUBTITLE = {
+  repos: 'Semua repo yang pernah memakai memory',
+  audit: '150 tulisan dan penghapusan terakhir, semua repo',
+  users: 'Satu token untuk satu orang',
+};
+/* Pencarian repo disaring di sini karena daftarnya sudah lengkap; pencarian
+   entri dikirim ke server. */
+const SEARCH = {
+  entries: ['Cari judul atau isi', 'q', () => { clearTimeout(openTab.t); openTab.t = setTimeout(loadTab, 250); }],
+  repos: ['Cari nama repo', 'rq', () => renderRepos(document.getElementById('content'))],
+};
 
 /* `seq` membuang jawaban yang datang terlambat: tanpa itu, mengetik cepat di
    kolom cari atau berpindah tab bisa menampilkan hasil permintaan sebelumnya. */
@@ -394,14 +482,14 @@ function openTab(tab) {
     b.parentElement.scrollLeft = b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2;
   }
   const [label] = TABS[tab];
-  const search = $('input', { type: 'search', placeholder: 'Cari judul atau isi', 'aria-label': 'Cari judul atau isi', value: state.q });
-  search.addEventListener('input', () => { state.q = search.value; clearTimeout(openTab.t); openTab.t = setTimeout(loadTab, 250); });
+  const [hint, key, run] = SEARCH[tab] ?? [];
+  const search = hint && $('input', { type: 'search', placeholder: hint, 'aria-label': hint, value: state[key], oninput: () => { state[key] = search.value; run(); } });
   document.getElementById('head').replaceChildren(
     $('div', {}, [
       $('h1', { text: label }),
-      $('p', { class: PER_REPO.includes(tab) ? 'muted mono' : 'muted', text: PER_REPO.includes(tab) ? state.repo || '' : tab === 'audit' ? '150 tulisan dan penghapusan terakhir, semua repo' : 'Satu token untuk satu orang' }),
+      $('p', { class: PER_REPO.includes(tab) ? 'muted mono' : 'muted', text: PER_REPO.includes(tab) ? state.repo || '' : SUBTITLE[tab] }),
     ]),
-    ...(tab === 'entries' ? [$('div', { class: 'search' }, [icon('search'), search])] : []),
+    ...(search ? [$('div', { class: 'search' }, [icon('search'), search])] : []),
   );
   document.getElementById('content').replaceChildren();
   loadTab();
@@ -427,9 +515,9 @@ function memoryMap(items, cls, legend, onpick, idle) {
 
 function renderEntries(host) {
   const all = state.data;
-  // Jumlah di pilihan repo ikut diperbarui, supaya tidak basi setelah menghapus.
-  const chosen = document.querySelector('.side select').selectedOptions[0];
-  if (!state.q && chosen) chosen.textContent = `${state.repo} (${num(all.length)})`;
+  // Jumlah di pemilih repo ikut diperbarui, supaya tidak basi setelah menghapus.
+  const here = state.repos.find((r) => r.repo === state.repo);
+  if (!state.q && here) { here.entries = all.length; showRepo(); }
   if (!all.length)
     return host.replaceChildren(empty(state.q ? `Tidak ada entri yang cocok dengan “${state.q}”.` : 'Repo ini belum punya entri.'));
 
@@ -635,6 +723,263 @@ function renderAudit(host) {
     ]))).el);
 }
 
+/* ---------- repo ---------- */
+/* Setiap kata harus ada di nama sekarang atau salah satu nama lamanya, jadi
+   "mini ticast" menemukan reusable-business-service-mini-ticast. */
+const matchRepo = (r, q) => {
+  const names = [r.repo, ...r.aliases].join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every((word) => names.includes(word));
+};
+const REPO_SORT = {
+  baru: ['Terakhir diperbarui', (a, b) => (b.updated_at || '').localeCompare(a.updated_at || '') || a.repo.localeCompare(b.repo)],
+  isi: ['Entri terbanyak', (a, b) => b.entries - a.entries || a.repo.localeCompare(b.repo)],
+  mati: ['Paling banyak belum dipakai', (a, b) => b.unused - a.unused || a.repo.localeCompare(b.repo)],
+  nama: ['Nama', (a, b) => a.repo.localeCompare(b.repo)],
+};
+const hasContent = (r) => r.entries + r.adrs > 0;
+
+function setRepo(repo) {
+  state.repo = repo;
+  state.type = null;
+  localStorage.setItem('pm_repo', repo ?? '');
+  showRepo();
+}
+function showRepo() {
+  const r = state.repos.find((x) => x.repo === state.repo);
+  document.querySelector('.pick')?.replaceChildren(
+    $('b', { text: r?.repo ?? 'Belum ada repo' }), $('small', { text: r ? `${num(r.entries)} entri` : '' }), icon('swap'));
+}
+/* Repo yang sedang dibuka bisa hilang karena diganti nama, digabung, atau dihapus. */
+function keepRepo() {
+  if (!state.repos.some((r) => r.repo === state.repo)) setRepo([...state.repos].sort(REPO_SORT.baru[1])[0]?.repo ?? null);
+  else showRepo();
+}
+
+/* Pemilih repo: dipakai untuk berpindah repo dan memilih tujuan penggabungan. */
+function pickRepo(title, list, onpick) {
+  let found = [], at = 0;
+  const input = $('input', { type: 'search', role: 'combobox', placeholder: 'Cari nama repo', 'aria-label': 'Cari nama repo', 'aria-expanded': 'true', 'aria-controls': 'finder', autocomplete: 'off' });
+  const ul = $('ul', { id: 'finder', role: 'listbox', 'aria-label': 'Repo' });
+  const move = (to) => {
+    ul.children[at]?.setAttribute('aria-selected', 'false');
+    at = Math.max(0, Math.min(found.length - 1, to));
+    const li = found.length ? ul.children[at] : null;
+    li?.setAttribute('aria-selected', 'true');
+    li?.scrollIntoView({ block: 'nearest' });
+    if (li) input.setAttribute('aria-activedescendant', li.id); else input.removeAttribute('aria-activedescendant');
+  };
+  const choose = (r) => { if (r) { dlg.close(); onpick(r.repo); } };
+  const show = () => {
+    const q = input.value.trim().toLowerCase();
+    found = list.filter((r) => matchRepo(r, q)).sort((a, b) => (b.repo === q) - (a.repo === q) || REPO_SORT.baru[1](a, b));
+    ul.replaceChildren(...(found.length ? found.map((r, i) =>
+      $('li', { role: 'option', id: `finder-${i}`, 'aria-selected': 'false', onclick: () => choose(r) }, [
+        $('span', { text: r.repo }), $('span', { class: 'n', text: hasContent(r) ? `${num(r.entries)} entri` : 'kosong' }),
+      ])) : [$('div', { class: 'empty', style: 'border:0', text: 'Tidak ada repo yang cocok.' })]));
+    move(input.value ? 0 : found.findIndex((r) => r.repo === state.repo));
+  };
+  input.addEventListener('input', show);
+  input.addEventListener('keydown', (ev) => {
+    const step = { ArrowDown: 1, ArrowUp: -1, PageDown: 8, PageUp: -8 }[ev.key];
+    if (step) { ev.preventDefault(); move(at + step); }
+    if (ev.key === 'Enter') { ev.preventDefault(); choose(found[at]); }
+  });
+  const dlg = dialog(title, [$('div', { class: 'finder' }, [input, ul]), $('div', { class: 'row' }, $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }))]);
+  show();
+  input.focus();
+}
+const switchRepo = () => state.repos.length && pickRepo('Buka repo', state.repos, (repo) => { setRepo(repo); openTab(PER_REPO.includes(state.tab) ? state.tab : 'entries'); });
+addEventListener('keydown', (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && state.me) {
+    ev.preventDefault();
+    if (!document.querySelector('dialog[open]')) switchRepo();
+  }
+});
+
+/* Anggota yang remote-nya tidak terbaca memakai nama folder, jadi repo yang sama
+   bisa tercatat sebagai "yongtip" dan "usepsumaryana-yongtip". Ini hanya dugaan
+   dari namanya; yang memutuskan tetap manusia. */
+function findTwins(repos) {
+  const flat = (r) => r.repo.replaceAll('_', '-');
+  const twins = new Map();
+  for (const a of repos) {
+    const longer = repos.filter((b) => flat(b).endsWith(`-${flat(a)}`)).sort((x, y) => y.entries - x.entries)[0];
+    if (longer) twins.set(a.repo, longer.repo);
+  }
+  return twins;
+}
+
+function renderRepos(host) {
+  const all = state.repos = state.data;
+  keepRepo();
+  if (!all.length) return host.replaceChildren(empty('Belum ada repo. Repo muncul di sini setelah plugin dipakai di dalamnya.'));
+  const twins = findTwins(all);
+  const paired = new Set([...twins.keys(), ...twins.values()]);
+  const SHOW = {
+    semua: ['Semua', () => true],
+    isi: ['Berisi', hasContent],
+    kosong: ['Kosong', (r) => !hasContent(r)],
+    kembar: ['Mungkin kembar', (r) => paired.has(r.repo)],
+  };
+  const hits = all.filter((r) => matchRepo(r, state.rq.trim()));
+  if (!hits.some(SHOW[state.rshow][1])) state.rshow = 'semua';
+  const list = hits.filter(SHOW[state.rshow][1]).sort(REPO_SORT[state.rsort][1]);
+
+  const chips = $('div', { class: 'chips', role: 'group', 'aria-label': 'Saring repo' }, Object.entries(SHOW).map(([id, [label, test]]) => {
+    const n = hits.filter(test).length;
+    const b = $('button', { type: 'button', 'data-show': id, 'aria-pressed': String(state.rshow === id), onclick: () => {
+      state.rshow = id;
+      renderRepos(host);
+      host.querySelector(`[data-show=${id}]`).focus();
+    } }, [`${label} `, $('span', { class: 'n', text: num(n) })]);
+    b.disabled = !n && id !== 'semua';
+    return b;
+  }));
+  const sort = $('select', { onchange: () => { state.rsort = sort.value; renderRepos(host); host.querySelector('.sort select').focus(); } },
+    Object.entries(REPO_SORT).map(([id, [text]]) => $('option', { value: id, text, ...(id === state.rsort ? { selected: 'true' } : {}) })));
+  const tools = $('div', { class: 'tools' }, [chips, $('label', { class: 'sort' }, [$('span', { text: 'Urutkan' }), sort])]);
+  if (!list.length) return host.replaceChildren(tools, empty(`Tidak ada repo yang cocok dengan “${state.rq}”.`));
+
+  // Akar kuadrat: repo terbesar bisa seribu kali yang terkecil.
+  const top = Math.sqrt(Math.max(1, ...all.map((r) => r.entries)));
+  const strip = (r) => $('span', { class: 'strip', 'aria-hidden': 'true', style: `width:${Math.round((Math.sqrt(r.entries) / top) * 110)}px` },
+    TYPES.filter((t) => r.types[t]).map((t) => $('i', { class: `t-${t}`, title: `${t} ${r.types[t]}`, style: `flex:${r.types[t]}` })));
+
+  const t = table(['repo', 'entri', 'ADR', 'branch', 'belum dipakai', 'diperbarui', 'tindakan'], []);
+  t.el.firstChild.classList.add('repos');
+  for (const i of [2, 3, 4]) t.el.querySelectorAll('th')[i].className = 'num';
+  const more = paged(t.body, list, (r) => $('tr', {}, [
+    $('td', {}, [
+      $('button', { type: 'button', class: 'link', text: r.repo, title: 'Buka memory repo ini', onclick: () => { state.q = ''; setRepo(r.repo); openTab('entries'); } }),
+      r.aliases.length ? $('small', { text: `nama lama: ${r.aliases.join(', ')}` }) : null,
+      twins.has(r.repo) ? $('button', { type: 'button', class: 'hint', text: `Mungkin sama dengan ${twins.get(r.repo)}`, onclick: () => mergeRepos(r.repo, twins.get(r.repo)) }) : null,
+    ]),
+    $('td', {}, hasContent(r) ? $('div', { class: 'size' }, [r.entries ? strip(r) : null, $('span', { text: num(r.entries) })]) : $('span', { class: 'muted', text: 'kosong' })),
+    $('td', { class: 'num', text: num(r.adrs) }),
+    $('td', { class: 'num', text: num(r.branches) }),
+    $('td', { class: 'num', text: num(r.unused) }),
+    $('td', { class: 'nw n', text: (r.updated_at || '-').slice(0, 10) }),
+    $('td', { class: 'nw acts' }, [
+      $('button', { type: 'button', class: 'quiet', text: 'Ganti nama', 'aria-label': `Ganti nama ${r.repo}`, onclick: () => renameRepo(r) }),
+      $('button', { type: 'button', class: 'quiet', text: 'Gabungkan', 'aria-label': `Gabungkan ${r.repo}`, onclick: () =>
+        pickRepo(`Gabungkan ${r.repo} ke repo mana?`, all.filter((x) => x !== r), (to) => mergeRepos(r.repo, to)) }),
+      $('button', { type: 'button', class: 'quiet danger', text: 'Hapus', 'aria-label': `Hapus ${r.repo}`, onclick: () => deleteRepo(r) }),
+    ]),
+  ]));
+  host.replaceChildren(tools, t.el, more);
+}
+
+/* Setelah repo berubah: ikuti namanya yang baru, muat ulang, lalu laporkan. */
+async function repoChanged(from, to, msg) {
+  if (to && state.repo === from) setRepo(to);
+  await loadTab();
+  banner(msg, 'ok');
+}
+const contents = (r) => [[r.entries, 'entri'], [r.adrs, 'ADR'], [r.branches, 'catatan branch']].filter(([n]) => n).map(([n, l]) => `${num(n)} ${l}`).join(', ');
+
+function renameRepo(r) {
+  const name = $('input', { value: r.repo, class: 'mono', autocomplete: 'off', spellcheck: 'false' });
+  const err = $('div');
+  const save = action({ class: 'primary', text: 'Ganti nama' }, async () => {
+    const to = name.value.trim().toLowerCase();
+    await api('/api/repos/rename', { method: 'POST', body: JSON.stringify({ from: r.repo, to }) });
+    dlg.close();
+    await repoChanged(r.repo, to, `${r.repo} sekarang bernama ${to}.`);
+  }, (ex) => err.replaceChildren(bannerEl(ex.message)));
+  name.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); save.click(); } });
+  const dlg = dialog('Ganti nama repo', [
+    $('p', { class: 'muted', text: 'Nama lama tetap dikenali, jadi anggota tidak perlu mengubah apa pun di komputernya.' }),
+    err, field('Nama baru', name),
+    $('div', { class: 'row' }, [save, $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() })]),
+  ]);
+  name.select();
+}
+
+function mergeRepos(from, to) {
+  const a = state.repos.find((r) => r.repo === from);
+  const err = $('div');
+  const dlg = dialog('Gabungkan repo', [
+    $('dl', { style: 'margin:0' }, [['Dari', from], ['Ke', to]].map(([k, v]) => $('div', {}, [$('dt', { text: k }), $('dd', { class: 'mono', text: v })]))),
+    $('p', { text: contents(a) ? `${contents(a)} pindah ke ${to}. Setelah digabung, isinya tidak bisa dipisahkan lagi secara otomatis.` : `${from} belum berisi apa pun. Setelah digabung, memory dari repo itu masuk ke ${to}.` }),
+    $('p', { class: 'muted', text: `Nama ${from} tetap dikenali dan mengarah ke ${to}. Entri yang judulnya sama di kedua repo tetap disimpan dua-duanya dan diberi tanda asalnya.` }),
+    err,
+    $('div', { class: 'row' }, [
+      action({ class: 'primary', text: 'Gabungkan' }, async () => {
+        const r = await api('/api/repos/merge', { method: 'POST', body: JSON.stringify({ from, to }) });
+        dlg.close();
+        await repoChanged(from, to, `${from} digabung ke ${to}: ${num(r.movedEntries)} entri pindah${r.retitled.length ? `, ${num(r.retitled.length)} di antaranya berjudul sama dan perlu dipilih. Cari “(dari ${from})” di tab Memory` : ''}.`);
+      }, (ex) => err.replaceChildren(bannerEl(ex.message))),
+      $('button', { type: 'button', text: 'Tukar arah', onclick: () => { dlg.close(); mergeRepos(to, from); } }),
+      $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }),
+    ]),
+  ]);
+}
+
+function deleteRepo(r) {
+  const full = contents(r);
+  const name = $('input', { class: 'mono', autocomplete: 'off', spellcheck: 'false' });
+  const err = $('div');
+  const fail = (ex) => err.replaceChildren(bannerEl(ex.message));
+  const go = action({ class: 'primary danger', text: 'Hapus repo' }, async () => {
+    await api(`/api/repos?repo=${encodeURIComponent(r.repo)}&confirm=${encodeURIComponent(full ? name.value.trim() : r.repo)}`, { method: 'DELETE' });
+    dlg.close();
+    await repoChanged(r.repo, null, `${r.repo} dihapus.`);
+  }, fail);
+  go.disabled = !!full;
+  name.addEventListener('input', () => { go.disabled = name.value.trim() !== r.repo; });
+  const dlg = dialog('Hapus repo', [
+    $('p', { class: 'mono', text: r.repo }),
+    $('p', { text: full ? `${full} dihapus permanen untuk semua anggota.` : 'Repo ini belum berisi apa pun, jadi hanya namanya yang hilang dari daftar.' }),
+    $('p', { class: 'muted', text: 'Repo ini muncul lagi kalau ada anggota yang membukanya dengan plugin aktif.' }),
+    err,
+    full ? field('Ketik nama repo untuk melanjutkan', name) : null,
+    $('div', { class: 'row' }, [
+      go,
+      full ? action({ text: 'Unduh cadangan' }, async () => {
+        const data = await api(`/api/repos/export?repo=${encodeURIComponent(r.repo)}`);
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        $('a', { href: url, download: `${r.repo}-${data.exported_at.slice(0, 10)}.json` }).click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }, fail) : null,
+      $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }),
+    ]),
+  ]);
+}
+
+/* ---------- preferensi ---------- */
+function openPrefs() {
+  const group = (key, label, choices, note) => $('fieldset', {}, [
+    $('legend', { text: label }),
+    $('div', { class: 'seg' }, Object.entries(choices).map(([value, text]) => {
+      const input = $('input', { type: 'radio', name: key, value, onchange: () => {
+        pref[key] = value;
+        localStorage.setItem('pm_prefs', JSON.stringify(pref));
+        applyPrefs();
+      } });
+      input.checked = pref[key] === value;
+      return $('label', {}, [input, key === 'accent' ? $('span', { class: 'sw', 'data-accent': value, style: '--t:var(--accent)' }) : null, text]);
+    })),
+    note ? $('p', { class: 'muted', style: 'font-size:13px;margin-top:6px', text: note }) : null,
+  ]);
+  const dlg = dialog('Preferensi', [
+    group('theme', 'Tema', { auto: 'Ikuti perangkat', dark: 'Gelap', light: 'Terang' }),
+    group('accent', 'Warna aksen', { oranye: 'Oranye', sian: 'Sian', limau: 'Limau', ungu: 'Ungu' }),
+    group('density', 'Jarak daftar', { lega: 'Lega', rapat: 'Rapat' }),
+    group('motion', 'Animasi', { auto: 'Ikuti perangkat', mati: 'Matikan' }),
+    group('start', 'Halaman pertama setelah masuk', PREF_START),
+    $('p', { class: 'muted', style: 'font-size:13px', text: 'Langsung berlaku dan tersimpan di browser ini saja.' }),
+    $('div', { class: 'row' }, [
+      $('button', { type: 'button', class: 'primary', text: 'Selesai', onclick: () => dlg.close() }),
+      $('button', { type: 'button', text: 'Kembalikan bawaan', onclick: () => {
+        Object.assign(pref, PREFS);
+        localStorage.removeItem('pm_prefs');
+        applyPrefs();
+        for (const i of dlg.querySelectorAll('input')) i.checked = pref[i.name] === i.value;
+      } }),
+    ]),
+  ]);
+}
+
 /* ---------- akses ---------- */
 /* Perintah siap tempel untuk anggota. Dua baris terpisah, bukan digabung `&&`:
    PowerShell 5.1 bawaan Windows tidak mengenal operator itu. Perintah yang sama
@@ -751,31 +1096,25 @@ async function render() {
   }
   state.repos = await api('/api/repos').catch(() => []);
   if (!state.token) return;
-  if (!state.repos.some((r) => r.repo === state.repo)) state.repo = state.repos[0]?.repo ?? null;
-
-  const repo = $('select', {}, state.repos.length
-    ? state.repos.map((r) => $('option', { value: r.repo, text: `${r.repo} (${num(r.entries)})`, ...(r.repo === state.repo ? { selected: 'true' } : {}) }))
-    : $('option', { text: 'Belum ada repo' }));
-  repo.disabled = !state.repos.length;
-  // Memilih repo dari halaman Audit atau Akses berarti ingin melihat repo itu.
-  repo.addEventListener('change', () => { state.repo = repo.value; state.type = null; openTab(PER_REPO.includes(state.tab) ? state.tab : 'entries'); });
   const link = (id) => $('button', { type: 'button', 'data-tab': id, onclick: () => openTab(id) }, [icon(id), TABS[id][0]]);
 
   document.getElementById('app').replaceChildren(
     $('div', { class: 'shell' }, [
       $('div', { class: 'side' }, [
         $('div', { class: 'brand' }, [mark(), $('b', { style: 'font:600 1em var(--display)', text: 'project-memory' })]),
-        field('Repo', repo),
+        $('button', { type: 'button', class: 'pick', 'aria-label': 'Ganti repo', title: 'Ganti repo (Ctrl+K)', onclick: switchRepo }),
         $('nav', { 'aria-label': 'Navigasi utama' }, [
           $('div', { class: 'group', text: 'Repo ini' }), ...PER_REPO.map(link),
-          $('div', { class: 'group', text: 'Seluruh server' }), link('audit'), link('users'),
+          $('div', { class: 'group', text: 'Seluruh server' }), link('repos'), link('audit'), link('users'),
         ]),
         $('div', { class: 'who' }, [
           $('div', {}, [$('b', { text: state.me.name }), $('span', { class: 'muted', text: state.me.role })]),
-          $('button', {
-            type: 'button', class: 'quiet', text: 'Keluar',
-            onclick: () => { localStorage.removeItem('pm_token'); state.token = ''; state.me = null; render(); },
-          }),
+          $('div', {}, [
+            $('button', { type: 'button', class: 'quiet', title: 'Preferensi', onclick: openPrefs }, [icon('prefs'), $('span', { text: 'Preferensi' })]),
+            $('button', { type: 'button', class: 'quiet', title: 'Keluar', onclick: () => {
+              localStorage.removeItem('pm_token'); state.token = ''; state.me = null; render();
+            } }, [icon('exit'), $('span', { text: 'Keluar' })]),
+          ]),
         ]),
       ]),
       $('main', { class: 'stage' }, [
@@ -785,6 +1124,7 @@ async function render() {
       ]),
     ]),
   );
+  keepRepo();
   openTab(state.tab);
 }
 

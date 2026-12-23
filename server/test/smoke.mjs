@@ -319,7 +319,59 @@ check(
 const fresh = await subagentBrief('sesi-tanpa-riwayat');
 check('briefing subagent tanpa riwayat induk berisi orientasi saja', fresh.includes('Memory tim untuk repo ini') && !fresh.includes('### Judul uji'), fresh.slice(0, 120));
 
-const audit = await (await adminFetch('/api/audit?limit=10')).json();
+/* ---------- perawatan repo ---------- */
+
+const ROOT = 'a'.repeat(40);
+const tulis = (repo, title, body, root_commit) =>
+  call('memory_write', { repo, scope: 'shared', type: 'gotcha', title, body, why: 'uji', ...(root_commit ? { root_commit } : {}) });
+const kirim = async (path, body) => {
+  const r = await adminFetch(path, { method: 'POST', body: JSON.stringify(body) });
+  return { status: r.status, body: await r.json() };
+};
+const daftar = async () => (await adminFetch('/api/repos')).json();
+const isi = async (repo) => (await adminFetch(`/api/entries?repo=${repo}`)).json();
+
+await tulis('uji-asal', 'Judul kembar', 'versi asal', ROOT);
+await tulis('uji-asal', 'Hanya di asal', 'isi', ROOT);
+await tulis('uji-tujuan', 'Judul kembar', 'versi tujuan');
+for (const repo of ['uji-asal', 'uji-tujuan'])
+  await call('adr_write', { repo, title: `ADR ${repo}`, status: 'accepted', context: 'k', decision: 'd', alternatives: 'a', consequences: 's' });
+
+const bentrok = await kirim('/api/repos/rename', { from: 'uji-asal', to: 'uji-tujuan' });
+check('ganti nama ke repo yang sudah ada ditolak (409)', bentrok.status === 409, bentrok.body.error);
+const buruk = await kirim('/api/repos/rename', { from: 'uji-asal', to: 'Nama Buruk/x' });
+check('nama repo yang tidak sah ditolak (400)', buruk.status === 400, buruk.body.error);
+
+const gabung = await kirim('/api/repos/merge', { from: 'uji-asal', to: 'uji-tujuan' });
+const hasil = await isi('uji-tujuan');
+check('gabung memindahkan semua entri tanpa membuang yang judulnya bentrok',
+  gabung.status === 200 && hasil.length === 3 && hasil.some((e) => e.title === 'Judul kembar (dari uji-asal)' && e.body === 'versi asal') && hasil.some((e) => e.title === 'Judul kembar' && e.body === 'versi tujuan'),
+  hasil.map((e) => e.title).join(' | '));
+const nomor = (await (await adminFetch('/api/adrs?repo=uji-tujuan')).json()).map((a) => a.number).join(',');
+check('ADR yang digabung dinomori ulang', nomor === '1,2', nomor);
+
+// Klien tidak tahu repo-nya dipindah dan terus mengirim nama lama, dengan
+// maupun tanpa commit root. Keduanya harus mendarat di tujuan.
+await tulis('uji-asal', 'Ditulis lewat nama lama', 'isi');
+await tulis('uji-asal', 'Ditulis lewat commit root', 'isi', ROOT);
+check('tulisan lewat nama lama masuk ke repo tujuan', (await isi('uji-tujuan')).length === 5 && !(await daftar()).some((r) => r.repo === 'uji-asal'));
+
+const ganti = await kirim('/api/repos/rename', { from: 'uji-tujuan', to: 'uji-baru' });
+await tulis('uji-asal', 'Lewat dua kali pindah', 'isi');
+const baru = (await daftar()).find((r) => r.repo === 'uji-baru');
+check('ganti nama membawa isi dan semua nama lama', ganti.status === 200 && baru?.entries === 6 && baru.aliases.join(',') === 'uji-asal,uji-tujuan', JSON.stringify(baru));
+const balik = await kirim('/api/repos/rename', { from: 'uji-baru', to: 'uji-tujuan' });
+check('nama lama bisa dipakai lagi', balik.status === 200 && (await isi('uji-tujuan')).length === 6);
+
+const ekspor = await (await adminFetch('/api/repos/export?repo=uji-tujuan')).json();
+check('ekspor memuat entri dan ADR', ekspor.entries?.length === 6 && ekspor.adrs?.length === 2);
+const tanpaKetik = await adminFetch('/api/repos?repo=uji-tujuan&confirm=salah', { method: 'DELETE' });
+check('hapus repo tanpa konfirmasi nama ditolak (400)', tanpaKetik.status === 400 && (await isi('uji-tujuan')).length === 6);
+const hapusRepo = await adminFetch('/api/repos?repo=uji-tujuan&confirm=uji-tujuan', { method: 'DELETE' });
+check('hapus repo membuang isinya saja', hapusRepo.ok && !(await daftar()).some((r) => r.repo === 'uji-tujuan') && (await isi('demo-repo')).length > 0);
+
+const audit = await (await adminFetch('/api/audit?limit=100')).json();
+check('audit mencatat perawatan repo', ['merge-repo', 'rename-repo', 'delete-repo'].every((x) => audit.some((a) => a.action === x)));
 check('audit mencatat pembuatan pengguna', audit.some((a) => a.action === 'create-user'), audit.map((a) => a.action).join(','));
 
 console.log(failed ? `\n${failed} pemeriksaan GAGAL` : '\nSemua pemeriksaan lulus');

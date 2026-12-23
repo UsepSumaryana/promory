@@ -49,10 +49,11 @@ curl -s localhost:8787/health
 
 Setelah service jalan, GUI ada di `/ui`. Masuk dengan token admin; token member akan ditolak dengan 403.
 
-Dari GUI Anda bisa menjelajah memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta membuat, merotasi, menonaktifkan, dan mengubah peran anggota.
+Dari GUI Anda bisa mencari, mengganti nama, menggabungkan, dan menghapus repo, menjelajah memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta membuat, merotasi, menonaktifkan, dan mengubah peran anggota.
 
-Dua hal yang perlu diketahui:
+Tiga hal yang perlu diketahui:
 
+- **Menghapus dan menggabungkan repo tidak bisa dibatalkan** dari GUI. Dialog hapus menyediakan unduhan cadangan JSON; memulihkannya harus manual.
 - **Token hanya tampil sekali** saat dibuat atau dirotasi. Yang hilang tidak bisa dibaca ulang, hanya dirotasi.
 - **Admin aktif terakhir tidak bisa dinonaktifkan atau diturunkan** lewat GUI — permintaan itu ditolak 409. Kalau tetap terjadi kebuntuan, pulihkan lewat CLI di VPS:
 

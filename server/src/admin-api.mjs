@@ -1,5 +1,6 @@
 import { audit } from './db.mjs';
 import { createUser, rotateToken } from './auth.mjs';
+import { deleteRepo, exportRepo, joinRepo, listRepos, renameRepo } from './repos.mjs';
 
 /**
  * REST kecil untuk GUI. Sengaja terpisah dari MCP: MCP adalah antarmuka untuk
@@ -33,21 +34,18 @@ export async function handleAdminApi(db, req, res, user, url) {
 
   if (p === '/api/me' && m === 'GET') return json(res, 200, user);
 
-  if (p === '/api/repos' && m === 'GET') {
-    return json(
-      res,
-      200,
-      db
-        .prepare(
-          `SELECT repo,
-                  COUNT(*) AS entries,
-                  SUM(CASE WHEN scope='shared' THEN 1 ELSE 0 END) AS shared,
-                  MAX(updated_at) AS updated_at
-             FROM entries GROUP BY repo ORDER BY repo`,
-        )
-        .all(),
-    );
+  if (p === '/api/repos' && m === 'GET') return json(res, 200, listRepos(db));
+
+  if (p === '/api/repos/export' && m === 'GET') return json(res, 200, exportRepo(db, q.get('repo')));
+
+  if ((p === '/api/repos/rename' || p === '/api/repos/merge') && m === 'POST') {
+    const b = await readJson(req);
+    const move = p.endsWith('/rename') ? renameRepo : joinRepo;
+    return json(res, 200, move(db, { from: String(b.from ?? ''), to: String(b.to ?? '').trim(), actor: user.name }));
   }
+
+  if (p === '/api/repos' && m === 'DELETE')
+    return json(res, 200, deleteRepo(db, { repo: q.get('repo'), confirm: q.get('confirm'), actor: user.name }));
 
   if (p === '/api/entries' && m === 'GET') {
     const repo = q.get('repo');
