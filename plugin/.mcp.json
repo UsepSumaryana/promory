@@ -2,9 +2,9 @@
   "mcpServers": {
     "memory": {
       "type": "http",
-      "url": "${PM_MEMORY_URL:-https://memory.example.com/mcp}",
+      "url": "${PM_MEMORY_URL:-${user_config.memory_url}}",
       "headers": {
-        "Authorization": "Bearer ${PM_MEMORY_TOKEN}"
+        "Authorization": "Bearer ${PM_MEMORY_TOKEN:-${user_config.memory_token}}"
       }
     }
   }

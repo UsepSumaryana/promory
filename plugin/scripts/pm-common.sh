@@ -157,6 +157,12 @@ pm_load_ctx() {
 # tanpa memory, bukan menggantung atau menyemburkan galat.
 pm_ready() {
   command -v curl >/dev/null 2>&1 || return 1
+  # Dua sumber setelan: env PM_MEMORY_* dari settings.json, atau isian plugin
+  # (userConfig) yang diekspor Claude Code sebagai CLAUDE_PLUGIN_OPTION_*. Env
+  # menang, urutan yang sama dengan .mcp.json - kalau berbeda, hook dan tool MCP
+  # bisa memakai server yang tidak sama.
+  PM_MEMORY_URL="${PM_MEMORY_URL:-${CLAUDE_PLUGIN_OPTION_MEMORY_URL:-}}"
+  PM_MEMORY_TOKEN="${PM_MEMORY_TOKEN:-${CLAUDE_PLUGIN_OPTION_MEMORY_TOKEN:-}}"
   [ -n "${PM_MEMORY_URL:-}" ] || return 1
   [ -n "${PM_MEMORY_TOKEN:-}" ] || return 1
   # URL bisa ditulis dengan atau tanpa akhiran /mcp; kupas supaya rute benar.

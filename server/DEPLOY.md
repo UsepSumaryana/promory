@@ -70,23 +70,9 @@ Server sengaja hanya mendengarkan `127.0.0.1`. Token bearer ikut di setiap permi
 
 ## 7. Setiap anggota tim
 
-```bash
-/plugin marketplace add https://github.com/UsepSumaryana/promory.git
-```
+Buka `/ui`, tab **Akses**, buat token untuk tiap orang, lalu tekan **Salin perintah setup** dan kirim lewat chat pribadi. Anggota menempelnya di terminal, lalu menutup dan membuka lagi Claude Code. Rincian dan cara lewat environment variable ada di bagian "Instalasi untuk anggota tim" di README.
 
-```bash
-/plugin install project-memory@bakhija
-```
-
-Lalu set dua environment variable di mesin masing-masing, dan restart sesi Claude Code:
-
-Di `~/.claude/settings.json` masing-masing:
-
-```json
-{ "env": { "PM_MEMORY_URL": "https://memory.example.com/mcp", "PM_MEMORY_TOKEN": "<token-pribadi>" } }
-```
-
-`PM_MEMORY_TOKEN` adalah rahasia pribadi. Jangan menaruhnya di file yang di-commit, dan jangan membagikannya ke rekan — minta token sendiri.
+Token adalah rahasia pribadi. Jangan menaruhnya di file yang di-commit, dan jangan membagikannya ke rekan — minta token sendiri.
 
 Untuk mengaktifkannya hanya di repo tertentu, taruh blok `env` yang sama di `.claude/settings.local.json` repo itu alih-alih di settings global, dan pastikan `.claude/` diabaikan git di sana. Lihat bagian "Aktif di workspace tertentu saja" di README.
 

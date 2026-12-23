@@ -23,15 +23,20 @@ Memory proyek **bersama**, per branch, disimpan di server MCP tim — di luar co
 
 ## Instalasi untuk anggota tim
 
-```bash
-/plugin marketplace add https://github.com/UsepSumaryana/promory.git
-```
+Admin membuka `/ui`, tab **Akses**, membuat token untuk anggota itu, lalu menekan **Salin perintah setup**. Anggota menempelnya di terminal, lalu menutup dan membuka lagi Claude Code:
 
 ```bash
-/plugin install project-memory@bakhija
+claude plugin marketplace add https://github.com/UsepSumaryana/promory.git
+claude plugin install project-memory@bakhija --config memory_url=https://memory.example.com/mcp --config memory_token=<token-pribadi>
 ```
 
-Lalu sediakan dua environment variable dan restart Claude Code. Cara paling sederhana, berlaku di semua repo — di `~/.claude/settings.json`:
+Git harus terpasang; di Windows, Git for Windows, karena hook berjalan lewat Git Bash. Token disimpan di penyimpanan kredensial Claude Code, bukan di `settings.json`. Setelah token dirotasi, jalankan perintah yang sama dengan token baru.
+
+Perintah itu memuat token: kirim lewat chat pribadi, dan ingat bahwa terminal bisa menyimpannya di riwayat.
+
+### Lewat environment variable
+
+Cara lama tetap berlaku, dan **menang atas isian plugin** bila keduanya ada. Karena itu, anggota yang tokennya dirotasi harus mengganti atau menghapus `PM_MEMORY_TOKEN` lamanya. Di `~/.claude/settings.json`:
 
 ```json
 { "env": { "PM_MEMORY_URL": "https://memory.example.com/mcp", "PM_MEMORY_TOKEN": "<token-pribadi>" } }
@@ -41,7 +46,7 @@ Token bersifat pribadi — jangan di-commit, jangan dibagikan. Nama yang dipetak
 
 ### Aktif di workspace tertentu saja
 
-Plugin ini sengaja tidak berguna tanpa dua hal: `enabledPlugins` yang menyalakannya, dan `PM_MEMORY_*` yang memberinya kredensial. Kalau salah satu tidak ada, seluruh hook diam total — tidak ada briefing, tidak ada retrieval, tidak ada galat.
+Plugin ini sengaja tidak berguna tanpa dua hal: `enabledPlugins` yang menyalakannya, dan kredensial dari isian plugin atau `PM_MEMORY_*`. Kalau salah satu tidak ada, seluruh hook diam total — tidak ada briefing, tidak ada retrieval, tidak ada galat.
 
 Sifat itu dipakai untuk membatasi cakupannya. Nonaktifkan global sekali:
 
@@ -55,7 +60,7 @@ Lalu di dalam tiap repo yang diinginkan:
 claude plugin enable project-memory@bakhija --scope local
 ```
 
-dan pindahkan env-nya dari settings global ke `.claude/settings.local.json` repo itu:
+dan taruh env-nya bukan di settings global, melainkan di `.claude/settings.local.json` repo itu:
 
 ```json
 { "env": { "PM_MEMORY_URL": "https://memory.example.com/mcp", "PM_MEMORY_TOKEN": "<token-pribadi>" } }
@@ -83,7 +88,7 @@ Alternatif yang tidak bergantung pada presedensi `enabledPlugins` antar-scope: c
 
 Hook melakukan pengambilan memory **sendiri**, bukan menyuruh model memanggil tool. Itu keputusan penting: sebagian harness Claude Code memasang aturan "jangan panggil Agent tool kecuali diminta pengguna" di level system prompt, yang selalu menang atas instruksi dari hook — rancangan lama karena itu tidak pernah jalan di sesi seperti itu, dan gagalnya senyap.
 
-Semua hook diam total saat `PM_MEMORY_*` tidak diset dan saat server tidak terjangkau.
+Semua hook diam total saat URL atau token belum diisi (lewat isian plugin maupun `PM_MEMORY_*`) dan saat server tidak terjangkau.
 
 Identitas repo di-cache per `(worktree, sha HEAD, branch)` dengan TTL `PM_CTX_TTL` (default 900 detik). Tanpa itu, hook membayar `pm-context.sh` di setiap prompt — 4,4 detik pada repo dengan 17 ref, karena dua loop lineage-nya memanggil `git` 34–51 kali dan di Windows satu pemanggilan git saja ~90 ms. Terukur turun ke ~185 ms untuk pemanggilan setelah yang pertama.
 
@@ -149,6 +154,8 @@ Kalau nanti terbukti masih terlalu sering terlewat, langkah berikutnya adalah ho
 
 Ada di `/ui` pada server yang sama, hanya untuk token ber-peran admin. Fungsinya: menjelajah dan mencari memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta mengelola anggota (buat token, rotasi, nonaktifkan, ubah peran).
 
+Peta di atas tab **Memory** dan **Pemakaian** menampilkan satu sel per entri: berwarna menurut tipe di tab pertama, menyala menurut jumlah pemakaian di tab kedua. Sel kosong berarti entri itu belum pernah dipakai. Klik sel untuk membuka entrinya, atau klik nama tipe untuk menyaring daftar.
+
 Kurasi manusia inilah jawaban atas risiko terbesar memory bersama: agent bisa menulis fakta yang salah, dan tanpa tempat untuk memperbaikinya, kesalahan itu menyebar ke seluruh tim.
 
 Beberapa keputusan yang mungkin mengejutkan:
@@ -191,7 +198,7 @@ Agent melapor bahwa memory tidak tersedia lalu melanjutkan tanpanya. Sesi tidak 
 
 ## Sebelum dipublikasikan
 
-URL repo sudah menunjuk ke https://github.com/UsepSumaryana/promory. Yang masih placeholder hanya **domain server memory** — ganti `memory.example.com` di `server/deploy/nginx.conf.example`, di contoh env pada README ini, dan default `PM_MEMORY_URL` di `plugin/.mcp.json` dengan domain VPS Anda.
+URL repo sudah menunjuk ke https://github.com/UsepSumaryana/promory. Yang masih placeholder hanya **domain server memory** — ganti `memory.example.com` di `server/deploy/nginx.conf.example`, dan di contoh pada README ini, dengan domain VPS Anda. GUI menyusun URL di perintah setup dari alamat yang sedang dibuka, jadi buka `/ui` lewat domain itu.
 
 ## Merilis perubahan
 

@@ -1,11 +1,24 @@
 {
   "name": "project-memory",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "description": "Memory proyek lintas-sesi per branch, aktif per repo yang disentuh, disimpan di luar codebase",
   "author": {
     "name": "bakhija"
   },
   "repository": "https://github.com/UsepSumaryana/promory",
+  "userConfig": {
+    "memory_url": {
+      "type": "string",
+      "title": "URL server memory",
+      "description": "Alamat server memory tim, diakhiri /mcp. Minta ke admin."
+    },
+    "memory_token": {
+      "type": "string",
+      "title": "Token pribadi",
+      "description": "Token dari admin, satu token per orang.",
+      "sensitive": true
+    }
+  },
   "keywords": [
     "claude-code",
     "memory",
