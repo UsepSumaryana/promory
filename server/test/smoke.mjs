@@ -184,7 +184,7 @@ const newUser = await (await adminFetch('/api/users', {
 check('POST /api/users mengembalikan token sekali', typeof newUser.token === 'string' && newUser.token.startsWith('pm_'));
 
 const memberProbe = await fetch(`${URL_}/api/users`, { headers: { authorization: `Bearer ${newUser.token}` } });
-check('member ditolak dari /api (403)', memberProbe.status === 403, `status ${memberProbe.status}`);
+check('member ditolak dari /api/users (403)', memberProbe.status === 403, `status ${memberProbe.status}`);
 
 const users = await (await adminFetch('/api/users')).json();
 const adminRow = users.find((u) => u.role === 'admin');

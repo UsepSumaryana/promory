@@ -1,5 +1,6 @@
 import { audit } from './db.mjs';
 import { createUser, rotateToken } from './auth.mjs';
+import { guardApi } from './access.mjs';
 import { deleteRepo, exportRepo, joinRepo, listRepos, renameRepo } from './repos.mjs';
 
 /**
@@ -7,8 +8,8 @@ import { deleteRepo, exportRepo, joinRepo, listRepos, renameRepo } from './repos
  * agent, dan memaksakan browser bicara JSON-RPC lewat handshake sesi hanya
  * menambah bagian yang bisa rusak tanpa menambah kemampuan apa pun.
  *
- * Semua rute di sini menuntut role admin — pengecekan ada di index.mjs sebelum
- * fungsi ini dipanggil.
+ * Admin boleh memakai semua rute. Member dibatasi guardApi() ke repo yang
+ * pernah ia isi, dan ke rute yang terdaftar di sana.
  */
 const json = (res, status, body) => {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8' });
@@ -31,10 +32,11 @@ export async function handleAdminApi(db, req, res, user, url) {
   const p = url.pathname;
   const q = url.searchParams;
   const m = req.method;
+  const allowed = guardApi(db, user, m, url);
 
   if (p === '/api/me' && m === 'GET') return json(res, 200, user);
 
-  if (p === '/api/repos' && m === 'GET') return json(res, 200, listRepos(db));
+  if (p === '/api/repos' && m === 'GET') return json(res, 200, listRepos(db).filter((r) => !allowed || allowed.has(r.repo)));
 
   if (p === '/api/repos/export' && m === 'GET') return json(res, 200, exportRepo(db, q.get('repo')));
 

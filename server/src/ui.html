@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
-<title>project-memory — admin</title>
+<title>project-memory</title>
 <!-- Isi memory ditulis oleh agent, jadi diperlakukan sebagai data tak tepercaya.
      Halaman ini merender semuanya lewat textContent, tidak pernah innerHTML, dan
      CSP di bawah menutup jalur eksekusi skrip dari luar seandainya ada yang lolos.
@@ -327,7 +327,7 @@ async function api(path, opts = {}) {
     ...opts,
     headers: { authorization: `Bearer ${state.token}`, 'content-type': 'application/json', ...(opts.headers || {}) },
   });
-  if (res.status === 401 || res.status === 403) {
+  if (res.status === 401) {
     localStorage.removeItem('pm_token');
     state.token = '';
     state.me = null;
@@ -400,7 +400,7 @@ function renderLogin(err) {
   const fail = $('div', {}, err ? bannerEl(err) : null);
   const form = $('form', { class: 'gate stack' }, [
     $('h1', { class: 'brand' }, [mark(), 'project-memory']),
-    $('p', { class: 'muted', text: 'Masuk dengan token admin. Token member tidak bisa membuka halaman ini.' }),
+    $('p', { class: 'muted', text: 'Masuk dengan token pribadimu, yang sama dengan token plugin. Member melihat repo yang pernah ia isi.' }),
     fail,
     field('Token', input),
     $('button', { class: 'primary', type: 'submit', text: 'Masuk' }),
@@ -438,8 +438,13 @@ const TABS = {
   users: ['Akses', renderUsers, () => '/api/users'],
 };
 const PER_REPO = ['entries', 'usage', 'adrs', 'lineage'];
+const isAdmin = () => state.me?.role === 'admin';
+const canOpen = (tab) => isAdmin() || PER_REPO.includes(tab) || tab === 'repos';
+const noRepo = () => (isAdmin()
+  ? 'Belum ada repo. Repo muncul di sini setelah plugin dipakai di dalamnya.'
+  : 'Belum ada repo untukmu. Repo muncul di sini setelah Claude menyimpan temuan pertamamu di repo itu.');
 const SUBTITLE = {
-  repos: 'Semua repo yang pernah memakai memory',
+  get repos() { return isAdmin() ? 'Semua repo yang pernah memakai memory' : 'Repo yang pernah kamu isi'; },
   audit: '150 tulisan dan penghapusan terakhir, semua repo',
   users: 'Satu token untuk satu orang',
 };
@@ -459,7 +464,7 @@ async function loadTab() {
   if (!host) return;
   document.getElementById('banner').replaceChildren();
   if (PER_REPO.includes(state.tab) && !state.repo)
-    return host.replaceChildren(empty('Belum ada memory. Repo muncul di sini setelah agent menyimpan entri pertamanya.'));
+    return host.replaceChildren(empty(noRepo()));
   const wait = setTimeout(() => mine === seq && host.replaceChildren(empty('Memuat…')), 200);
   try {
     const data = await api(TABS[state.tab][2]());
@@ -812,17 +817,19 @@ function findTwins(repos) {
 function renderRepos(host) {
   const all = state.repos = state.data;
   keepRepo();
-  if (!all.length) return host.replaceChildren(empty('Belum ada repo. Repo muncul di sini setelah plugin dipakai di dalamnya.'));
-  const twins = findTwins(all);
+  if (!all.length) return host.replaceChildren(empty(noRepo()));
+  // Ganti nama, gabung, dan hapus mengubah repo seluruh tim, jadi hanya untuk admin.
+  const admin = isAdmin();
+  const twins = admin ? findTwins(all) : new Map();
   const paired = new Set([...twins.keys(), ...twins.values()]);
   const SHOW = {
     semua: ['Semua', () => true],
     isi: ['Berisi', hasContent],
     kosong: ['Kosong', (r) => !hasContent(r)],
-    kembar: ['Mungkin kembar', (r) => paired.has(r.repo)],
+    ...(admin ? { kembar: ['Mungkin kembar', (r) => paired.has(r.repo)] } : {}),
   };
   const hits = all.filter((r) => matchRepo(r, state.rq.trim()));
-  if (!hits.some(SHOW[state.rshow][1])) state.rshow = 'semua';
+  if (!SHOW[state.rshow] || !hits.some(SHOW[state.rshow][1])) state.rshow = 'semua';
   const list = hits.filter(SHOW[state.rshow][1]).sort(REPO_SORT[state.rsort][1]);
 
   const chips = $('div', { class: 'chips', role: 'group', 'aria-label': 'Saring repo' }, Object.entries(SHOW).map(([id, [label, test]]) => {
@@ -845,7 +852,7 @@ function renderRepos(host) {
   const strip = (r) => $('span', { class: 'strip', 'aria-hidden': 'true', style: `width:${Math.round((Math.sqrt(r.entries) / top) * 110)}px` },
     TYPES.filter((t) => r.types[t]).map((t) => $('i', { class: `t-${t}`, title: `${t} ${r.types[t]}`, style: `flex:${r.types[t]}` })));
 
-  const t = table(['repo', 'entri', 'ADR', 'branch', 'belum dipakai', 'diperbarui', 'tindakan'], []);
+  const t = table(['repo', 'entri', 'ADR', 'branch', 'belum dipakai', 'diperbarui', ...(admin ? ['tindakan'] : [])], []);
   t.el.firstChild.classList.add('repos');
   for (const i of [2, 3, 4]) t.el.querySelectorAll('th')[i].className = 'num';
   const more = paged(t.body, list, (r) => $('tr', {}, [
@@ -859,12 +866,12 @@ function renderRepos(host) {
     $('td', { class: 'num', text: num(r.branches) }),
     $('td', { class: 'num', text: num(r.unused) }),
     $('td', { class: 'nw n', text: (r.updated_at || '-').slice(0, 10) }),
-    $('td', { class: 'nw acts' }, [
+    admin ? $('td', { class: 'nw acts' }, [
       $('button', { type: 'button', class: 'quiet', text: 'Ganti nama', 'aria-label': `Ganti nama ${r.repo}`, onclick: () => renameRepo(r) }),
       $('button', { type: 'button', class: 'quiet', text: 'Gabungkan', 'aria-label': `Gabungkan ${r.repo}`, onclick: () =>
         pickRepo(`Gabungkan ${r.repo} ke repo mana?`, all.filter((x) => x !== r), (to) => mergeRepos(r.repo, to)) }),
       $('button', { type: 'button', class: 'quiet danger', text: 'Hapus', 'aria-label': `Hapus ${r.repo}`, onclick: () => deleteRepo(r) }),
-    ]),
+    ]) : null,
   ]));
   host.replaceChildren(tools, t.el, more);
 }
@@ -1018,6 +1025,7 @@ function showToken(token, name) {
     cmd,
     $('p', { class: 'muted', text: 'Kalau PM_MEMORY_TOKEN sudah ada di settings.json miliknya, ganti di sana atau hapus: nilai itu yang dipakai lebih dulu.' }),
     $('p', {}, ['Token saja: ', tok]),
+    $('p', { class: 'muted', text: `Token ini juga untuk masuk ke ${location.origin}/ui.` }),
     $('div', { class: 'row' }, [
       copyButton('Salin perintah setup', cmd, 'primary'),
       copyButton('Salin token', tok),
@@ -1105,7 +1113,7 @@ async function render() {
         $('button', { type: 'button', class: 'pick', 'aria-label': 'Ganti repo', title: 'Ganti repo (Ctrl+K)', onclick: switchRepo }),
         $('nav', { 'aria-label': 'Navigasi utama' }, [
           $('div', { class: 'group', text: 'Repo ini' }), ...PER_REPO.map(link),
-          $('div', { class: 'group', text: 'Seluruh server' }), link('repos'), link('audit'), link('users'),
+          $('div', { class: 'group', text: isAdmin() ? 'Seluruh server' : 'Semua repomu' }), ...['repos', 'audit', 'users'].filter(canOpen).map(link),
         ]),
         $('div', { class: 'who' }, [
           $('div', {}, [$('b', { text: state.me.name }), $('span', { class: 'muted', text: state.me.role })]),
@@ -1125,7 +1133,7 @@ async function render() {
     ]),
   );
   keepRepo();
-  openTab(state.tab);
+  openTab(canOpen(state.tab) ? state.tab : 'entries');
 }
 
 render();

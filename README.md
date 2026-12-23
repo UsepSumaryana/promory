@@ -153,11 +153,23 @@ Kalau nanti terbukti masih terlalu sering terlewat, langkah berikutnya adalah ho
 
 ## GUI admin
 
-Ada di `/ui` pada server yang sama, hanya untuk token ber-peran admin. Fungsinya: menjelajah dan mencari memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta mengelola anggota (buat token, rotasi, nonaktifkan, ubah peran).
+Ada di `/ui` pada server yang sama. Setiap orang masuk dengan token pribadinya, yang sama dengan token plugin.
+
+| | Admin | Member |
+|---|---|---|
+| Repo yang terlihat | Semua | Yang pernah ia isi (menulis entri atau ADR) |
+| Lihat memory, pemakaian, ADR, lineage | Ya | Ya, di repo itu |
+| Sunting, pin, hapus entri | Ya | Ya, di repo itu |
+| Ganti nama, gabung, hapus repo | Ya | Tidak |
+| Audit dan akses anggota | Ya | Tidak |
+
+Batas ini berlaku untuk GUI. Lewat plugin, token yang sah tetap bisa membaca dan menulis di repo mana pun yang namanya ia ketahui, karena anggota yang baru membuka sebuah repo memang harus langsung menerima memory-nya.
+
+Fungsinya bagi admin: menjelajah dan mencari memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta mengelola anggota (buat token, rotasi, nonaktifkan, ubah peran).
 
 Peta di atas tab **Memory** dan **Pemakaian** menampilkan satu sel per entri: berwarna menurut tipe di tab pertama, menyala menurut jumlah pemakaian di tab kedua. Sel kosong berarti entri itu belum pernah dipakai. Klik sel untuk membuka entrinya, atau klik nama tipe untuk menyaring daftar.
 
-Tab **Repo** memuat semua repo, termasuk yang pernah dibuka tetapi belum berisi. Di sana repo bisa dicari, diurutkan, diganti nama, digabung, dan dihapus (dengan cadangan JSON). Repo yang namanya mirip ditandai **Mungkin kembar**; itu dugaan dari nama saja. Anggota tidak perlu mengubah apa pun setelah repo diganti nama atau digabung. Untuk berpindah repo dari halaman mana pun, tekan `Ctrl+K`.
+Bagi admin, tab **Repo** memuat semua repo, termasuk yang pernah dibuka tetapi belum berisi. Di sana repo bisa dicari, diurutkan, diganti nama, digabung, dan dihapus (dengan cadangan JSON). Repo yang namanya mirip ditandai **Mungkin kembar**; itu dugaan dari nama saja. Anggota tidak perlu mengubah apa pun setelah repo diganti nama atau digabung. Untuk berpindah repo dari halaman mana pun, tekan `Ctrl+K`.
 
 **Preferensi** di kiri bawah mengatur tema (ikut perangkat, gelap, terang), warna aksen, jarak daftar, animasi, dan halaman pertama. Pilihannya tersimpan di browser, bukan di server.
 
@@ -168,7 +180,7 @@ Beberapa keputusan yang mungkin mengejutkan:
 - **Token disimpan sebagai hash SHA-256**, jadi hanya tampil sekali saat dibuat atau dirotasi. Database yang bocor tidak menyerahkan akses siapa pun.
 - **Admin aktif terakhir tidak bisa dinonaktifkan atau diturunkan** — permintaan itu ditolak 409, karena pemulihannya hanya lewat shell VPS.
 - **Suntingan lewat GUI mengubah kolom penulis** menjadi nama kurator, supaya kolom itu selalu berarti "siapa yang bertanggung jawab atas isi ini sekarang".
-- **Halaman `/ui` disajikan tanpa autentikasi** karena isinya hanya kerangka kosong; semua datanya lewat `/api` yang menuntut peran admin. Menaruh token di URL demi "mengamankan" halaman justru membocorkannya ke log akses dan riwayat browser.
+- **Halaman `/ui` disajikan tanpa autentikasi** karena isinya hanya kerangka kosong; semua datanya lewat `/api` yang memeriksa token dan hak aksesnya (`server/src/access.mjs`). Menaruh token di URL demi "mengamankan" halaman justru membocorkannya ke log akses dan riwayat browser.
 - Isi memory ditulis agent, jadi GUI memperlakukannya sebagai data tak tepercaya: semua render lewat `textContent`, tidak pernah `innerHTML`, dengan CSP yang menutup sumber skrip eksternal.
 
 Pemulihan darurat lewat shell VPS:
@@ -187,6 +199,12 @@ Uji server yang sedang jalan:
 
 ```bash
 cd server && PM_TOKEN=<token> node test/smoke.mjs
+```
+
+Uji hak akses GUI, dengan server dan database sementara sendiri:
+
+```bash
+cd server && node test/access.mjs
 ```
 
 ## Yang perlu disadari karena memory ini bersama

@@ -375,7 +375,7 @@ const httpServer = createServer(async (req, res) => {
   }
 
   // Halaman GUI disajikan tanpa autentikasi: isinya hanya kerangka kosong, dan
-  // setiap data yang ditampilkannya diambil lewat /api yang menuntut token admin.
+  // setiap data yang ditampilkannya diambil lewat /api yang memeriksa token dan hak aksesnya.
   // Menaruh token di URL demi "mengamankan" halaman ini justru akan membocorkannya
   // ke log akses dan riwayat browser.
   if (url.pathname === '/ui' || url.pathname === '/ui/') {
@@ -557,11 +557,6 @@ const httpServer = createServer(async (req, res) => {
   }
 
   if (url.pathname.startsWith('/api/')) {
-    if (user.role !== 'admin') {
-      res.writeHead(403, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'butuh peran admin' }));
-      return;
-    }
     try {
       await handleAdminApi(db, req, res, user, url);
     } catch (err) {

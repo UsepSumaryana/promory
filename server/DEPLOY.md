@@ -47,9 +47,9 @@ curl -s localhost:8787/health
 
 ## 5. GUI admin
 
-Setelah service jalan, GUI ada di `/ui`. Masuk dengan token admin; token member akan ditolak dengan 403.
+Setelah service jalan, GUI ada di `/ui`. Masuk dengan token pribadi. Member hanya melihat repo yang pernah ia isi dan tidak bisa mengelola repo atau anggota; rinciannya di bagian "GUI admin" di README.
 
-Dari GUI Anda bisa mencari, mengganti nama, menggabungkan, dan menghapus repo, menjelajah memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta membuat, merotasi, menonaktifkan, dan mengubah peran anggota.
+Sebagai admin Anda bisa mencari, mengganti nama, menggabungkan, dan menghapus repo, menjelajah memory per repo, menyunting dan menghapus entri yang salah, melihat ADR dan lineage, membaca audit, serta membuat, merotasi, menonaktifkan, dan mengubah peran anggota.
 
 Tiga hal yang perlu diketahui:
 
