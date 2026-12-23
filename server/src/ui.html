@@ -3,70 +3,205 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
 <title>project-memory — admin</title>
 <!-- Isi memory ditulis oleh agent, jadi diperlakukan sebagai data tak tepercaya.
      Halaman ini merender semuanya lewat textContent, tidak pernah innerHTML, dan
-     CSP di bawah menutup jalur eksekusi skrip dari luar seandainya ada yang lolos. -->
+     CSP di bawah menutup jalur eksekusi skrip dari luar seandainya ada yang lolos.
+     CSP itu juga alasan font-nya dari sistem: tidak ada yang diunduh dari luar. -->
 <meta http-equiv="Content-Security-Policy"
       content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src 'none'; base-uri 'none'; form-action 'none'">
 <style>
   :root {
-    --bg: #f7f7f8; --panel: #fff; --ink: #1c1c1e; --muted: #6b6b70;
-    --line: #e3e3e6; --accent: #2f5fd0; --danger: #b3261e; --ok: #1a7f4b;
-    --chip: #eef0f4;
+    --bg:#0a0f1f; --panel:#111830; --raise:#1a2342; --line:#27325a; --line-strong:#6574ad;
+    --ink:#e9edfb; --muted:#a3afd3;
+    --accent:#ff8a4c; --on-accent:#1b0d04; --danger:#ff8095; --on-danger:#24040b; --ok:#6fe0a8; --warn:#ffc46b;
+    --scrim:rgba(3,6,16,.72); --tl:.77; --tc:.135;
+    --display:Bahnschrift,"DIN Alternate","Avenir Next",ui-sans-serif,system-ui,sans-serif;
+    --body:"Segoe UI Variable Text","Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;
+    --mono:"Cascadia Code","SF Mono",ui-monospace,Menlo,Consolas,monospace;
+    --ease:cubic-bezier(.2,.7,.2,1);
   }
-  @media (prefers-color-scheme: dark) {
+  @media (prefers-color-scheme: light) {
     :root {
-      --bg: #16171a; --panel: #1e1f23; --ink: #e9e9ec; --muted: #9a9aa2;
-      --line: #2e3036; --accent: #7aa2f7; --danger: #f2746b; --ok: #4ec98a;
-      --chip: #26282e;
+      --bg:#eceff8; --panel:#fbfcff; --raise:#dfe5f5; --line:#c9d1e8; --line-strong:#7482b0;
+      --ink:#131a33; --muted:#4d5a80;
+      --accent:#b8410e; --on-accent:#fff; --danger:#b3183a; --on-danger:#fff; --ok:#126b43; --warn:#855300;
+      --scrim:rgba(19,26,51,.5); --tl:.6; --tc:.15;
     }
   }
-  * { box-sizing: border-box; }
-  body { margin:0; font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-         background:var(--bg); color:var(--ink); }
-  header { display:flex; align-items:center; gap:12px; padding:10px 16px;
-           border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
-  header h1 { font-size:15px; margin:0; font-weight:650; letter-spacing:-.01em; }
-  .grow { flex:1 }
+
+  * { box-sizing:border-box }
+  html { scrollbar-color:var(--line-strong) transparent; scrollbar-gutter:stable }
+  body { margin:0; font:15px/1.55 var(--body); background:var(--bg); color:var(--ink); }
+  h1,h2,h3,p { margin:0 }
+  h1,h2,h3 { font-family:var(--display); font-weight:600; line-height:1.25; text-wrap:balance; overflow-wrap:anywhere }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px }
   .muted { color:var(--muted) }
-  main { display:grid; grid-template-columns:230px 1fr; min-height:calc(100vh - 49px); }
-  aside { border-right:1px solid var(--line); padding:12px; background:var(--panel); }
-  section { padding:16px 20px; min-width:0; }
-  button { font:inherit; padding:6px 11px; border:1px solid var(--line); border-radius:7px;
-           background:var(--panel); color:var(--ink); cursor:pointer; }
-  button:hover { border-color:var(--accent) }
-  button.primary { background:var(--accent); color:#fff; border-color:transparent }
+  .mono { font-family:var(--mono); font-size:.87em; overflow-wrap:anywhere }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
+  svg.i { width:18px; height:18px; flex:none; fill:none; stroke:currentColor; stroke-width:1.6;
+          stroke-linecap:round; stroke-linejoin:round }
+
+  /* ---------- kontrol ---------- */
+  button { font:500 14px/1.2 var(--body); min-height:36px; padding:0 14px; border:1px solid var(--line-strong);
+           border-radius:3px; background:transparent; color:var(--ink); cursor:pointer; touch-action:manipulation;
+           transition:background .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease) }
+  button:hover { background:var(--raise) }
+  button:active { background:var(--line) }
+  button:disabled { opacity:.5; cursor:progress }
+  button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); font-weight:600 }
+  button.primary:hover { background:color-mix(in srgb, var(--accent) 86%, var(--ink)) }
   button.danger { color:var(--danger) }
-  button.tab { border:0; background:none; padding:7px 12px; border-radius:7px }
-  button.tab[aria-selected=true] { background:var(--chip); font-weight:600 }
-  input, textarea, select { font:inherit; width:100%; padding:7px 9px; border-radius:7px;
-           border:1px solid var(--line); background:var(--bg); color:var(--ink); }
-  textarea { min-height:80px; resize:vertical }
-  .repo { display:block; width:100%; text-align:left; border:0; background:none; padding:7px 9px;
-          border-radius:7px; cursor:pointer; color:var(--ink) }
-  .repo[aria-current=true] { background:var(--chip); font-weight:600 }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
-          padding:13px 15px; margin-bottom:10px }
-  .card h3 { margin:0 0 6px; font-size:14.5px }
-  .meta { font-size:12px; color:var(--muted); display:flex; gap:8px; flex-wrap:wrap; margin-bottom:7px }
-  .chip { background:var(--chip); border-radius:999px; padding:1px 8px; font-size:11.5px }
-  .row { display:flex; gap:8px; align-items:center }
-  .field { margin-bottom:9px }
-  .field label { display:block; font-size:12px; color:var(--muted); margin-bottom:3px }
-  table { border-collapse:collapse; width:100%; font-size:13px }
-  th, td { text-align:left; padding:7px 9px; border-bottom:1px solid var(--line); vertical-align:top }
-  th { color:var(--muted); font-weight:600; font-size:12px }
-  code { background:var(--chip); padding:2px 6px; border-radius:5px; font-size:12.5px;
-         word-break:break-all; font-family:ui-monospace,Menlo,Consolas,monospace }
-  dialog { border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--ink);
-           padding:18px; max-width:640px; width:calc(100vw - 40px) }
-  dialog::backdrop { background:rgba(0,0,0,.45) }
-  .banner { padding:10px 14px; border-radius:9px; margin-bottom:12px; border:1px solid var(--line) }
-  .banner.err { border-color:var(--danger); color:var(--danger) }
-  .banner.ok { border-color:var(--ok); color:var(--ok) }
-  .empty { color:var(--muted); padding:26px 0 }
-  .login { max-width:420px; margin:14vh auto; }
+  button.primary.danger { background:var(--danger); border-color:var(--danger); color:var(--on-danger) }
+  button.quiet { border-color:transparent; padding:0 10px }
+  input, textarea, select { font:inherit; width:100%; min-height:40px; padding:8px 11px; border-radius:3px;
+           border:1px solid var(--line-strong); background:var(--bg); color:var(--ink) }
+  select { text-overflow:ellipsis }
+  select option { background:var(--panel); color:var(--ink) }
+  ::placeholder { color:var(--muted); opacity:1 }
+  textarea { min-height:140px; resize:vertical }
+  .field { display:block }
+  .field > span { display:block; font-size:13px; color:var(--muted); margin-bottom:5px }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+
+  /* ---------- kerangka ---------- */
+  .shell { display:grid; grid-template-columns:272px minmax(0,1fr); min-height:100dvh }
+  .side { position:sticky; top:0; height:100dvh; overflow:auto; display:flex; flex-direction:column; gap:20px;
+          padding:20px 14px 14px; background:var(--panel); border-right:1px solid var(--line) }
+  .brand { display:flex; align-items:center; gap:11px; padding:0 8px; font-size:18px }
+  .mark { display:grid; grid-template-columns:repeat(3,6px); gap:2px; flex:none }
+  .mark i { height:6px; background:var(--line-strong) }
+  .mark i.on { background:var(--accent); box-shadow:0 0 9px color-mix(in srgb, var(--accent) 75%, transparent) }
+  .side .field { padding:0 8px }
+  .side select { font-size:14px }
+  nav { display:flex; flex-direction:column; gap:2px }
+  nav .group { font-size:13px; color:var(--muted); padding:0 10px 6px }
+  nav .group + .group, nav button + .group { padding-top:18px }
+  nav button { display:flex; align-items:center; gap:11px; min-height:40px; padding:0 10px; border-color:transparent;
+               color:var(--muted); text-align:left }
+  nav button:hover { color:var(--ink) }
+  nav button[aria-current=page] { background:var(--raise); color:var(--ink); font-weight:600 }
+  nav button[aria-current=page] svg { color:var(--accent) }
+  .who { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:8px;
+         padding:12px 0 0 10px; border-top:1px solid var(--line); font-size:13px }
+  .who b { display:block; font-weight:600; font-size:14px; overflow-wrap:anywhere }
+  .stage { min-width:0; padding:26px clamp(16px,3vw,40px) 64px; outline:none }
+  .stage > * { max-width:1240px }
+  .head { display:flex; align-items:end; justify-content:space-between; gap:12px 24px; flex-wrap:wrap; margin-bottom:20px }
+  .head h1 { font-size:28px }
+  .head p { margin-top:3px }
+  .search { position:relative; width:min(340px,100%) }
+  .search svg { position:absolute; left:11px; top:11px; color:var(--muted); pointer-events:none }
+  .search input { padding-left:38px }
+
+  /* ---------- peta memory: satu sel = satu entri ---------- */
+  .map { --cell:11px; padding:16px 18px 12px; margin-bottom:26px; background:var(--panel); border:1px solid var(--line); border-radius:3px }
+  .map.few { --cell:22px } .map.some { --cell:15px }
+  .cells { display:grid; grid-template-columns:repeat(auto-fill,var(--cell)); gap:3px }
+  .cells i { height:var(--cell); background:var(--t); cursor:pointer; transition:opacity .16s var(--ease) }
+  .cells i:hover { outline:2px solid var(--ink); outline-offset:1px }
+  .cells i.pin { box-shadow:inset 0 0 0 2px var(--panel), 0 0 0 1px var(--t) }
+  .cells i.off { opacity:.16 }
+  .cells i.h0 { background:none; box-shadow:inset 0 0 0 1px var(--line-strong) }
+  .cells i.h1 { background:color-mix(in oklab, var(--accent) 32%, var(--panel)) }
+  .cells i.h2 { background:color-mix(in oklab, var(--accent) 55%, var(--panel)) }
+  .cells i.h3 { background:color-mix(in oklab, var(--accent) 78%, var(--panel)) }
+  .cells i.h4 { background:var(--accent); box-shadow:0 0 8px color-mix(in srgb, var(--accent) 65%, transparent) }
+  .readout { min-height:22px; margin-top:11px; font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .legend { display:flex; flex-wrap:wrap; gap:4px; margin:8px -8px 0 }
+  .legend button, .legend > span { display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:0 8px; font-size:13px; font-weight:400 }
+  .legend button { border-color:transparent }
+  .legend button[aria-pressed=true] { background:var(--raise); border-color:var(--line-strong) }
+  .sw { width:10px; height:10px; flex:none; background:var(--t) }
+  .sw.h0 { background:none; box-shadow:inset 0 0 0 1px var(--line-strong) }
+  .sw.h1 { background:color-mix(in oklab, var(--accent) 32%, var(--panel)) }
+  .sw.h4 { background:var(--accent) }
+  .n { font-variant-numeric:tabular-nums; color:var(--muted) }
+  .t-gotcha{--t:oklch(var(--tl) var(--tc) 22)} .t-process{--t:oklch(var(--tl) var(--tc) 62)}
+  .t-bispro{--t:oklch(var(--tl) var(--tc) 100)} .t-env{--t:oklch(var(--tl) var(--tc) 146)}
+  .t-convention{--t:oklch(var(--tl) var(--tc) 186)} .t-reference{--t:oklch(var(--tl) var(--tc) 226)}
+  .t-architecture{--t:oklch(var(--tl) var(--tc) 264)} .t-decision{--t:oklch(var(--tl) var(--tc) 304)}
+  .t-people{--t:oklch(var(--tl) var(--tc) 344)}
+
+  /* ---------- daftar entri dan ADR ---------- */
+  .item { display:grid; grid-template-columns:84px minmax(0,1fr) auto; gap:4px 20px; padding:20px 0; border-top:1px solid var(--line);
+          scroll-margin-top:20px }
+  .item .no { font:400 13px/1.7 var(--mono); color:var(--muted); display:flex; align-items:center; gap:8px; height:24px }
+  .item.adr .no { font:600 20px/1.2 var(--display); color:var(--accent) }
+  .item h2 { font-size:18px }
+  .item .text { margin-top:9px; max-width:76ch; white-space:pre-wrap; overflow-wrap:anywhere }
+  .item .acts { display:flex; gap:2px; align-items:start; margin:-6px -10px 0 0 }
+  .item.hit { animation:hit 1.8s var(--ease) }
+  @keyframes hit { 0%,45% { background:var(--raise); box-shadow:0 0 0 12px var(--raise) } }
+  .meta { display:flex; align-items:baseline; gap:3px 14px; flex-wrap:wrap; margin-top:5px; font-size:13px; color:var(--muted) }
+  .tag { display:inline-flex; align-items:center; gap:6px; color:var(--ink) }
+  .tag svg.i { width:14px; height:14px; color:var(--accent) }
+  dl { margin:11px 0 0; display:grid; gap:11px; max-width:76ch }
+  dt { font-size:13px; color:var(--muted) } dd { margin:1px 0 0; white-space:pre-wrap; overflow-wrap:anywhere }
+  .more { margin-top:18px }
+
+  /* ---------- tabel ---------- */
+  .scroll { overflow-x:auto; border-top:1px solid var(--line) }
+  table { border-collapse:collapse; width:100%; font-size:14px }
+  th, td { text-align:left; padding:11px 18px 11px 0; border-bottom:1px solid var(--line); vertical-align:baseline; overflow-wrap:break-word }
+  th { color:var(--muted); font-weight:500; font-size:13px; white-space:nowrap }
+  td.nw { white-space:nowrap } td.num, th.num { text-align:right; font-variant-numeric:tabular-nums }
+  td.mid { vertical-align:middle } td > button.quiet:first-child { margin-left:-11px } td.wide { min-width:240px }
+  tbody tr { transition:background .16s var(--ease) } tbody tr:hover { background:var(--panel) }
+  .zero { color:var(--warn); font-weight:600 }
+  .state { display:inline-flex; align-items:center; gap:7px; white-space:nowrap }
+  .state::before { content:""; width:8px; height:8px; background:var(--ok) }
+  .state.offline { color:var(--muted) } .state.offline::before { background:none; box-shadow:inset 0 0 0 1px var(--line-strong) }
+
+  .figures { display:flex; flex-wrap:wrap; gap:10px 38px; margin-bottom:18px }
+  .figures b { font:600 30px/1.1 var(--display); font-variant-numeric:tabular-nums; margin-right:7px }
+  .note { max-width:76ch; font-size:14px; color:var(--muted); margin-bottom:22px }
+  .invite { display:grid; grid-template-columns:minmax(180px,320px) 150px auto; gap:12px; align-items:end; justify-content:start; margin-bottom:12px }
+
+  /* ---------- dialog, pesan, masuk ---------- */
+  dialog { border:1px solid var(--line-strong); border-radius:4px; background:var(--panel); color:var(--ink);
+           padding:24px; max-width:680px; width:calc(100vw - 32px); max-height:calc(100dvh - 32px) }
+  dialog::backdrop { background:var(--scrim) }
+  dialog[open] { animation:rise .2s var(--ease) }
+  dialog h2 { font-size:21px }
+  .stack { display:grid; gap:15px } .stack > * { min-width:0 }
+  pre { margin:0; padding:14px 16px; background:var(--bg); border:1px solid var(--line); border-radius:3px;
+        font:13px/1.6 var(--mono); white-space:pre-wrap; word-break:break-all }
+  .banner { padding:11px 14px; border-radius:3px; margin-bottom:16px; border:1px solid currentColor; font-size:14px }
+  .banner.err { color:var(--danger) } .banner.ok { color:var(--ok) }
+  .stack .banner { margin:0 }
+  .empty { color:var(--muted); padding:34px 0; border-top:1px solid var(--line) }
+  .fade { animation:fade .18s var(--ease) }
+  @keyframes fade { from { opacity:0 } }
+  @keyframes rise { from { opacity:0; transform:translateY(8px) } }
+
+  .login { min-height:100dvh; display:grid; place-items:center; padding:20px; position:relative; overflow:hidden }
+  .field-bg { position:absolute; inset:0; display:grid; grid-template-columns:repeat(auto-fill,22px); grid-auto-rows:22px; gap:6px; padding:6px }
+  .field-bg i { background:var(--panel) }
+  .field-bg i.on { background:var(--accent); animation:pulse 4.5s ease-in-out infinite }
+  @keyframes pulse { 0%,100% { opacity:.18 } 50% { opacity:.75 } }
+  .gate { position:relative; width:min(420px,100%); padding:30px; background:var(--panel); border:1px solid var(--line-strong); border-radius:4px }
+  .gate .brand { padding:0; font-size:24px }
+
+  @media (max-width:860px) {
+    .shell { grid-template-columns:minmax(0,1fr); align-content:start }
+    .side { position:static; height:auto; gap:12px; padding:14px 16px 0; border-right:0; border-bottom:1px solid var(--line) }
+    .brand, .side .field { padding:0 }
+    .side .field > span, nav .group { display:none }
+    nav { flex-direction:row; overflow-x:auto; margin:0 -16px; padding:2px 16px 8px }
+    nav button { flex:none; min-height:44px; padding:0 12px }
+    .who { order:-1; margin:0; padding:0; border:0; position:absolute; right:6px; top:2px }
+    .who > div { display:none }
+    input, select, .side select, textarea { font-size:16px; min-height:44px }
+    button { min-height:44px } .legend button { min-height:40px }
+    .stage { padding-top:20px } .search { width:100% }
+    .map { --cell:6px; padding:14px } .cells { gap:2px } .map.few { --cell:22px } .map.some { --cell:14px }
+    .item { grid-template-columns:minmax(0,1fr) }
+    .item .acts { margin:8px 0 0 -10px }
+    .invite { grid-template-columns:minmax(0,1fr) }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important } }
 </style>
 </head>
 <body>
@@ -76,7 +211,7 @@
 const $ = (t, props = {}, kids = []) => {
   const el = document.createElement(t);
   for (const [k, v] of Object.entries(props)) {
-    if (k === 'class') el.className = v;
+    if (k === 'class') el.className = v || '';
     else if (k === 'text') el.textContent = v;          // selalu textContent, tidak pernah innerHTML
     else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
     else if (v !== null && v !== undefined) el.setAttribute(k, v);
@@ -85,7 +220,31 @@ const $ = (t, props = {}, kids = []) => {
   return el;
 };
 
-const state = { token: localStorage.getItem('pm_token') || '', me: null, repo: null, tab: 'entries', data: [], q: '' };
+const ICONS = {
+  entries: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  usage: 'M4 20V11M10 20V4M16 20v-7M21 20H3',
+  adrs: 'M6 3h9l4 4v14H6zM15 3v4h4M9.5 12.5h6M9.5 16.5h6',
+  lineage: 'M7 7.5v9M7 7.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM7 20.9a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM17 9.9a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4zM17 9.9c0 3.6-10 2.6-10 6.6',
+  audit: 'M12 7v5.2l3.4 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
+  users: 'M8 15.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12.5 11H21v3.5M17 11v3',
+  search: 'M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM20 20l-4.8-4.8',
+  pin: 'M9 3h6l-1 6 3.5 3.5h-11L10 9zM12 12.5V21',
+};
+const icon = (name) => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+};
+
+const TYPES = ['gotcha', 'process', 'bispro', 'env', 'convention', 'reference', 'architecture', 'decision', 'people'];
+const PAGE = 60;
+const state = { token: localStorage.getItem('pm_token') || '', me: null, repo: null, repos: [], tab: 'entries', data: [], q: '', type: null, focus: null };
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {
@@ -95,6 +254,7 @@ async function api(path, opts = {}) {
   if (res.status === 401 || res.status === 403) {
     localStorage.removeItem('pm_token');
     state.token = '';
+    state.me = null;
     render();
     throw new Error('Token ditolak. Masuk lagi.');
   }
@@ -103,15 +263,74 @@ async function api(path, opts = {}) {
   return body;
 }
 
-function banner(msg, kind = 'err') {
-  const host = document.getElementById('banner');
-  if (host) host.replaceChildren($('div', { class: `banner ${kind}`, text: msg }));
+const bannerEl = (msg, kind = 'err') => $('div', { class: `banner ${kind}`, role: kind === 'err' ? 'alert' : 'status', text: msg });
+function banner(msg, kind) {
+  document.getElementById('banner')?.replaceChildren(bannerEl(msg, kind));
+}
+
+const num = (n) => Number(n).toLocaleString('id-ID');
+const stamp = (s, len = 16) => (s ? s.replace('T', ' ').slice(0, len) : '-');
+const empty = (text) => $('div', { class: 'empty', text });
+const field = (label, el) => $('label', { class: 'field' }, [$('span', { text: label }), el]);
+const options = (list, current) => list.map((v) => $('option', { value: v, text: v, ...(v === current ? { selected: 'true' } : {}) }));
+const table = (heads, rows) => {
+  const body = $('tbody', {}, rows);
+  return { body, el: $('div', { class: 'scroll' }, $('table', {}, [
+    $('thead', {}, $('tr', {}, heads.map((h) => $('th', { scope: 'col', class: h === 'hit' ? 'num' : '', text: h })))),
+    body,
+  ])) };
+};
+
+/* Tombol yang menunggu jawaban server dikunci, supaya klik ganda tidak
+   mengirim permintaan yang sama dua kali. */
+const action = (props, fn, onError = (e) => banner(e.message)) => {
+  const btn = $('button', { type: 'button', ...props, onclick: async () => {
+    btn.disabled = true;
+    try { await fn(btn); } catch (e) { onError(e); } finally { btn.disabled = false; }
+  } });
+  return btn;
+};
+
+function dialog(title, kids, onclose) {
+  const h = $('h2', { id: 'dlg-title', text: title });
+  const dlg = $('dialog', { 'aria-labelledby': 'dlg-title' }, $('div', { class: 'stack' }, [h, ...kids]));
+  dlg.addEventListener('close', () => { dlg.remove(); onclose?.(); });
+  document.body.append(dlg);
+  dlg.showModal();
+  return dlg;
+}
+
+/* Memory satu repo bisa ribuan entri; semuanya sekaligus membuat halaman
+   tersendat. Yang dirender per potongan, sisanya lewat tombol. */
+function paged(host, items, make, atLeast = 0) {
+  let shown = 0;
+  const wrap = $('div', { class: 'more' });
+  const grow = (n) => {
+    const next = Math.min(items.length, shown + n);
+    host.append(...items.slice(shown, next).map(make));
+    shown = next;
+    const left = items.length - shown;
+    wrap.replaceChildren(...(left ? [$('button', { type: 'button', text: `Tampilkan ${Math.min(PAGE, left)} lagi (sisa ${num(left)})`, onclick: () => grow(PAGE) })] : []));
+  };
+  grow(Math.max(PAGE, atLeast));
+  return wrap;
 }
 
 /* ---------- login ---------- */
+const mark = () => $('span', { class: 'mark', 'aria-hidden': 'true' }, [0, 1, 0, 1, 1, 0, 0, 0, 1].map((on) => $('i', { class: on ? 'on' : '' })));
+
 function renderLogin(err) {
-  const input = $('input', { type: 'password', placeholder: 'pm_...', autofocus: 'true' });
-  const submit = async () => {
+  const input = $('input', { type: 'password', placeholder: 'pm_…', autocomplete: 'current-password' });
+  const fail = $('div', {}, err ? bannerEl(err) : null);
+  const form = $('form', { class: 'gate stack' }, [
+    $('h1', { class: 'brand' }, [mark(), 'project-memory']),
+    $('p', { class: 'muted', text: 'Masuk dengan token admin. Token member tidak bisa membuka halaman ini.' }),
+    fail,
+    field('Token', input),
+    $('button', { class: 'primary', type: 'submit', text: 'Masuk' }),
+  ]);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
     state.token = input.value.trim();
     try {
       state.me = await api('/api/me');
@@ -120,199 +339,257 @@ function renderLogin(err) {
     } catch (e) {
       renderLogin(e.message);
     }
-  };
+  });
+  const count = Math.ceil(innerWidth / 28) * Math.ceil(innerHeight / 28);
   document.getElementById('app').replaceChildren(
-    $('div', { class: 'login' }, [
-      $('h1', { text: 'project-memory' }),
-      $('p', { class: 'muted', text: 'Masuk dengan token admin. Token member tidak bisa membuka halaman ini.' }),
-      err ? $('div', { class: 'banner err', text: err }) : null,
-      $('div', { class: 'field' }, [$('label', { text: 'Token' }), input]),
-      $('button', { class: 'primary', text: 'Masuk', onclick: submit }),
+    $('main', { class: 'login' }, [
+      $('div', { class: 'field-bg', 'aria-hidden': 'true' }, Array.from({ length: count }, () =>
+        Math.random() < .035 ? $('i', { class: 'on', style: `animation-delay:-${(Math.random() * 4.5).toFixed(1)}s` }) : $('i'))),
+      form,
     ]),
   );
-  input.addEventListener('keydown', (e) => e.key === 'Enter' && submit());
+  input.focus();
 }
 
 /* ---------- tampilan utama ---------- */
-const TABS = [
-  ['entries', 'Memory'],
-  ['usage', 'Pemakaian'],
-  ['adrs', 'ADR'],
-  ['lineage', 'Lineage'],
-  ['audit', 'Audit'],
-  ['users', 'Akses'],
-];
+const TABS = {
+  entries: ['Memory', renderEntries, () => `/api/entries?repo=${encodeURIComponent(state.repo)}${state.q ? `&q=${encodeURIComponent(state.q)}` : ''}`],
+  usage: ['Pemakaian', renderUsage, () => `/api/usage?repo=${encodeURIComponent(state.repo)}`],
+  adrs: ['ADR', renderAdrs, () => `/api/adrs?repo=${encodeURIComponent(state.repo)}`],
+  lineage: ['Lineage', renderLineage, () => `/api/lineage?repo=${encodeURIComponent(state.repo)}`],
+  audit: ['Audit', renderAudit, () => '/api/audit?limit=150'],
+  users: ['Akses', renderUsers, () => '/api/users'],
+};
+const PER_REPO = ['entries', 'usage', 'adrs', 'lineage'];
 
+/* `seq` membuang jawaban yang datang terlambat: tanpa itu, mengetik cepat di
+   kolom cari atau berpindah tab bisa menampilkan hasil permintaan sebelumnya. */
+let seq = 0;
 async function loadTab() {
+  const mine = ++seq;
   const host = document.getElementById('content');
-  host.replaceChildren($('div', { class: 'empty', text: 'Memuat…' }));
+  if (!host) return;
+  document.getElementById('banner').replaceChildren();
+  if (PER_REPO.includes(state.tab) && !state.repo)
+    return host.replaceChildren(empty('Belum ada memory. Repo muncul di sini setelah agent menyimpan entri pertamanya.'));
+  const wait = setTimeout(() => mine === seq && host.replaceChildren(empty('Memuat…')), 200);
   try {
-    if (state.tab === 'entries') {
-      if (!state.repo) return host.replaceChildren($('div', { class: 'empty', text: 'Pilih repo di kiri.' }));
-      state.data = await api(`/api/entries?repo=${encodeURIComponent(state.repo)}${state.q ? `&q=${encodeURIComponent(state.q)}` : ''}`);
-      renderEntries(host);
-    } else if (state.tab === 'adrs') {
-      if (!state.repo) return host.replaceChildren($('div', { class: 'empty', text: 'Pilih repo di kiri.' }));
-      state.data = await api(`/api/adrs?repo=${encodeURIComponent(state.repo)}`);
-      renderAdrs(host);
-    } else if (state.tab === 'usage') {
-      if (!state.repo) return host.replaceChildren($('div', { class: 'empty', text: 'Pilih repo di kiri.' }));
-      state.data = await api(`/api/usage?repo=${encodeURIComponent(state.repo)}`);
-      renderUsage(host);
-    } else if (state.tab === 'lineage') {
-      state.data = await api(`/api/lineage?repo=${encodeURIComponent(state.repo || '')}`);
-      renderLineage(host);
-    } else if (state.tab === 'audit') {
-      state.data = await api('/api/audit?limit=150');
-      renderAudit(host);
-    } else if (state.tab === 'users') {
-      state.data = await api('/api/users');
-      renderUsers(host);
-    }
+    const data = await api(TABS[state.tab][2]());
+    if (mine !== seq) return;
+    state.data = data;
+    TABS[state.tab][1](host);
   } catch (e) {
-    host.replaceChildren($('div', { class: 'banner err', text: e.message }));
+    if (mine === seq) host.replaceChildren(bannerEl(e.message));
+  } finally {
+    clearTimeout(wait);
   }
 }
 
-function renderEntries(host) {
-  if (!state.data.length)
-    return host.replaceChildren($('div', { class: 'empty', text: 'Tidak ada entri untuk filter ini.' }));
-  host.replaceChildren(
-    ...state.data.map((e) =>
-      $('div', { class: 'card' }, [
-        $('h3', { text: e.title }),
-        $('div', { class: 'meta' }, [
-          $('span', { class: 'chip', text: e.scope === 'shared' ? 'bersama' : `branch: ${e.branch}` }),
-          $('span', { class: 'chip', text: e.type }),
-          $('span', { class: 'chip', text: e.confidence }),
-          e.pinned ? $('span', { class: 'chip', text: '📌 selalu tampil' }) : null,
-          $('span', { text: `oleh ${e.author}` }),
-          $('span', { text: `diperbarui ${e.updated_at.slice(0, 10)}` }),
-        ]),
-        $('div', { text: e.body }),
-        e.why ? $('div', { class: 'muted', text: `Kenapa penting: ${e.why}` }) : null,
-        $('div', { class: 'row', style: 'margin-top:9px' }, [
-          $('button', { text: 'Sunting', onclick: () => editEntry(e) }),
-          // Pin = entri ini selalu ikut di briefing awal sesi. Pada memory
-          // berskala ribuan entri, briefing hanya memuat peta + yang di-pin.
-          $('button', {
-            text: e.pinned ? 'Lepas pin' : 'Pin',
-            onclick: async () => {
-              try {
-                await api(`/api/entries/${e.id}`, { method: 'PATCH', body: JSON.stringify({ pinned: !e.pinned }) });
-                loadTab();
-              } catch (ex) { banner(ex.message); }
-            },
-          }),
-          $('button', { class: 'danger', text: 'Hapus', onclick: () => deleteEntry(e) }),
-        ]),
-      ]),
-    ),
+function openTab(tab) {
+  state.tab = tab;
+  for (const b of document.querySelectorAll('nav button')) {
+    if (b.dataset.tab !== tab) { b.removeAttribute('aria-current'); continue; }
+    b.setAttribute('aria-current', 'page');
+    // Di ponsel menunya digeser mendatar; yang aktif harus tetap terlihat.
+    b.parentElement.scrollLeft = b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2;
+  }
+  const [label] = TABS[tab];
+  const search = $('input', { type: 'search', placeholder: 'Cari judul atau isi', 'aria-label': 'Cari judul atau isi', value: state.q });
+  search.addEventListener('input', () => { state.q = search.value; clearTimeout(openTab.t); openTab.t = setTimeout(loadTab, 250); });
+  document.getElementById('head').replaceChildren(
+    $('div', {}, [
+      $('h1', { text: label }),
+      $('p', { class: PER_REPO.includes(tab) ? 'muted mono' : 'muted', text: PER_REPO.includes(tab) ? state.repo || '' : tab === 'audit' ? '150 tulisan dan penghapusan terakhir, semua repo' : 'Satu token untuk satu orang' }),
+    ]),
+    ...(tab === 'entries' ? [$('div', { class: 'search' }, [icon('search'), search])] : []),
   );
+  document.getElementById('content').replaceChildren();
+  loadTab();
 }
+
+/* ---------- peta memory ----------
+   Setiap sel mewakili satu entri. Peta ini jalan pintas untuk mata dan mouse;
+   daftar atau tabel di bawahnya memuat data yang sama untuk keyboard dan pembaca
+   layar, jadi petanya sendiri disembunyikan dari mereka. */
+function memoryMap(items, cls, legend, onpick, idle) {
+  const byId = new Map(items.map((e) => [String(e.id), e]));
+  const readout = $('div', { class: 'readout', 'aria-hidden': 'true', text: idle });
+  const cells = $('div', { class: 'cells', 'aria-hidden': 'true' }, items.map((e) => $('i', { class: cls(e), 'data-id': e.id })));
+  cells.addEventListener('mouseover', (ev) => {
+    const e = byId.get(ev.target.dataset.id);
+    if (e) readout.textContent = `#${e.id}  ${e.title}${e.hits === undefined ? '' : ` (${num(e.hits)} hit)`}`;
+  });
+  cells.addEventListener('mouseleave', () => { readout.textContent = idle; });
+  cells.addEventListener('click', (ev) => ev.target.dataset.id && onpick(Number(ev.target.dataset.id)));
+  const size = items.length <= 80 ? 'few' : items.length <= 350 ? 'some' : '';
+  return $('div', { class: `map ${size}` }, [cells, readout, legend]);
+}
+
+function renderEntries(host) {
+  const all = state.data;
+  // Jumlah di pilihan repo ikut diperbarui, supaya tidak basi setelah menghapus.
+  const chosen = document.querySelector('.side select').selectedOptions[0];
+  if (!state.q && chosen) chosen.textContent = `${state.repo} (${num(all.length)})`;
+  if (!all.length)
+    return host.replaceChildren(empty(state.q ? `Tidak ada entri yang cocok dengan “${state.q}”.` : 'Repo ini belum punya entri.'));
+
+  const counts = {};
+  for (const e of all) counts[e.type] = (counts[e.type] || 0) + 1;
+  if (state.type && !counts[state.type]) state.type = null;
+  const typeOrder = (t) => (TYPES.indexOf(t) + TYPES.length + 1) % (TYPES.length + 1);
+  const list = state.type ? all.filter((e) => e.type === state.type) : all;
+
+  const legend = $('div', { class: 'legend', role: 'group', 'aria-label': 'Saring menurut tipe' },
+    Object.keys(counts).sort((a, b) => typeOrder(a) - typeOrder(b)).map((t) =>
+      $('button', {
+        type: 'button', class: `t-${t}`, 'data-type': t, 'aria-pressed': String(state.type === t),
+        onclick: () => {
+          state.type = state.type === t ? null : t;
+          renderEntries(host);
+          host.querySelector(`.legend [data-type="${CSS.escape(t)}"]`)?.focus();
+        },
+      }, [$('span', { class: 'sw' }), t, $('span', { class: 'n', text: num(counts[t]) })])));
+
+  const map = memoryMap(
+    [...all].sort((a, b) => typeOrder(a.type) - typeOrder(b.type)),
+    (e) => `t-${e.type}${e.pinned ? ' pin' : ''}${state.type && state.type !== e.type ? ' off' : ''}`,
+    legend,
+    (id) => { state.focus = id; if (!list.some((e) => e.id === id)) state.type = null; renderEntries(host); },
+    `${num(all.length)} entri. Klik sel untuk membuka entrinya.`,
+  );
+
+  const at = state.focus ? list.findIndex((e) => e.id === state.focus) : -1;
+  const items = $('div');
+  const more = paged(items, list, entryItem, at + 1);
+  host.replaceChildren(map, items, more);
+  if (at >= 0) {
+    const el = items.children[at];
+    el.classList.add('hit');
+    el.scrollIntoView({ block: 'center' });
+    el.focus({ preventScroll: true });
+  }
+  state.focus = null;
+}
+
+const entryItem = (e) =>
+  $('article', { class: 'item', tabindex: '-1' }, [
+    $('div', { class: `no t-${e.type}` }, [$('span', { class: 'sw' }), `#${e.id}`]),
+    $('div', {}, [
+      $('h2', { text: e.title }),
+      $('div', { class: 'meta' }, [
+        $('span', { class: 'tag', text: e.type }),
+        e.pinned ? $('span', { class: 'tag' }, [icon('pin'), 'selalu tampil']) : null,
+        $('span', { class: e.scope === 'shared' ? '' : 'mono', text: e.scope === 'shared' ? 'bersama' : `branch ${e.branch}` }),
+        $('span', { text: e.confidence }),
+        $('span', { text: `oleh ${e.author}` }),
+        $('span', { text: `diperbarui ${e.updated_at.slice(0, 10)}` }),
+      ]),
+      $('p', { class: 'text', text: e.body }),
+      e.why ? $('p', { class: 'text muted', text: `Kenapa penting: ${e.why}` }) : null,
+    ]),
+    $('div', { class: 'acts' }, [
+      $('button', { type: 'button', class: 'quiet', text: 'Sunting', onclick: () => editEntry(e) }),
+      // Pin = entri ini selalu ikut di briefing awal sesi. Pada memory
+      // berskala ribuan entri, briefing hanya memuat peta + yang di-pin.
+      action({ class: 'quiet', text: e.pinned ? 'Lepas pin' : 'Pin' }, async () => {
+        await api(`/api/entries/${e.id}`, { method: 'PATCH', body: JSON.stringify({ pinned: !e.pinned }) });
+        state.focus = e.id;
+        await loadTab();
+      }),
+      $('button', { type: 'button', class: 'quiet danger', text: 'Hapus', onclick: () => deleteEntry(e) }),
+    ]),
+  ]);
 
 function editEntry(e) {
   const f = {
     title: $('input', { value: e.title }),
     body: $('textarea', { text: e.body }),
     why: $('input', { value: e.why || '' }),
-    type: $('select', {}, ['architecture', 'bispro', 'convention', 'gotcha', 'decision', 'env', 'process', 'people', 'reference']
-      .map((t) => $('option', { value: t, text: t, ...(t === e.type ? { selected: 'true' } : {}) }))),
-    confidence: $('select', {}, ['confirmed', 'likely'].map((c) =>
-      $('option', { value: c, text: c, ...(c === e.confidence ? { selected: 'true' } : {}) }))),
+    type: $('select', {}, options(TYPES, e.type)),
+    confidence: $('select', {}, options(['confirmed', 'likely'], e.confidence)),
   };
   const err = $('div');
-  const dlg = $('dialog', {}, [
-    $('h3', { text: 'Sunting entri' }),
+  const dlg = dialog('Sunting entri', [
     $('p', { class: 'muted', text: 'Suntingan tercatat atas namamu dan menggantikan penulis terakhir.' }),
     err,
-    ...Object.entries(f).map(([k, el]) => $('div', { class: 'field' }, [$('label', { text: k }), el])),
+    field('Judul', f.title), field('Isi', f.body), field('Kenapa penting', f.why),
+    field('Tipe', f.type), field('Keyakinan', f.confidence),
     $('div', { class: 'row' }, [
-      $('button', {
-        class: 'primary', text: 'Simpan',
-        onclick: async () => {
-          try {
-            await api(`/api/entries/${e.id}`, {
-              method: 'PATCH',
-              body: JSON.stringify({
-                title: f.title.value, body: f.body.value, why: f.why.value,
-                type: f.type.value, confidence: f.confidence.value,
-              }),
-            });
-            dlg.close(); loadTab();
-          } catch (ex) { err.replaceChildren($('div', { class: 'banner err', text: ex.message })); }
-        },
-      }),
-      $('button', { text: 'Batal', onclick: () => dlg.close() }),
+      action({ class: 'primary', text: 'Simpan' }, async () => {
+        await api(`/api/entries/${e.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify(Object.fromEntries(Object.entries(f).map(([k, el]) => [k, el.value]))),
+        });
+        dlg.close(); state.focus = e.id; loadTab();
+      }, (ex) => err.replaceChildren(bannerEl(ex.message))),
+      $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }),
     ]),
   ]);
-  document.body.append(dlg);
-  dlg.addEventListener('close', () => dlg.remove());
-  dlg.showModal();
 }
 
 function deleteEntry(e) {
-  const reason = $('input', { placeholder: 'kenapa dihapus — tercatat di audit' });
-  const dlg = $('dialog', {}, [
-    $('h3', { text: 'Hapus entri' }),
+  const reason = $('input', { placeholder: 'mis. sudah tidak berlaku sejak refactor' });
+  const err = $('div');
+  const dlg = dialog('Hapus entri', [
     $('p', { text: e.title }),
     $('p', { class: 'muted', text: 'Penghapusan permanen. Alasannya tercatat di audit beserta namamu.' }),
-    $('div', { class: 'field' }, [$('label', { text: 'Alasan' }), reason]),
+    err,
+    field('Alasan', reason),
     $('div', { class: 'row' }, [
-      $('button', {
-        class: 'primary danger', text: 'Hapus',
-        onclick: async () => {
-          await api(`/api/entries/${e.id}?reason=${encodeURIComponent(reason.value || '(tanpa alasan)')}`, { method: 'DELETE' });
-          dlg.close(); loadTab();
-        },
-      }),
-      $('button', { text: 'Batal', onclick: () => dlg.close() }),
+      action({ class: 'primary danger', text: 'Hapus' }, async () => {
+        await api(`/api/entries/${e.id}?reason=${encodeURIComponent(reason.value || '(tanpa alasan)')}`, { method: 'DELETE' });
+        dlg.close(); loadTab();
+      }, (ex) => err.replaceChildren(bannerEl(ex.message))),
+      $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }),
     ]),
   ]);
-  document.body.append(dlg);
-  dlg.addEventListener('close', () => dlg.remove());
-  dlg.showModal();
 }
 
 function renderAdrs(host) {
-  if (!state.data.length) return host.replaceChildren($('div', { class: 'empty', text: 'Belum ada ADR di repo ini.' }));
-  host.replaceChildren(
-    ...state.data.map((a) =>
-      $('div', { class: 'card' }, [
-        $('h3', { text: `ADR-${String(a.number).padStart(4, '0')} — ${a.title}` }),
+  if (!state.data.length) return host.replaceChildren(empty('Belum ada ADR di repo ini.'));
+  const part = (label, text) => (text ? $('div', {}, [$('dt', { text: label }), $('dd', { text })]) : null);
+  host.replaceChildren(...state.data.map((a) =>
+    $('article', { class: 'item adr' }, [
+      $('div', { class: 'no' }, [$('span', { class: 'sr', text: 'ADR ' }), String(a.number).padStart(4, '0')]),
+      $('div', {}, [
+        $('h2', { text: a.title }),
         $('div', { class: 'meta' }, [
-          $('span', { class: 'chip', text: a.status }),
-          a.scope ? $('span', { class: 'chip', text: a.scope }) : null,
-          a.branch ? $('span', { text: `branch: ${a.branch}` }) : null,
+          $('span', { class: 'tag', text: a.status }),
+          a.scope ? $('span', { text: a.scope }) : null,
+          a.branch ? $('span', { class: 'mono', text: `branch ${a.branch}` }) : null,
           $('span', { text: `oleh ${a.author}` }),
         ]),
-        $('div', { text: `Konteks: ${a.context}` }),
-        $('div', { text: `Keputusan: ${a.decision}` }),
-        a.alternatives ? $('div', { text: `Alternatif ditolak: ${a.alternatives}` }) : null,
-        a.consequences ? $('div', { class: 'muted', text: `Konsekuensi: ${a.consequences}` }) : null,
+        $('dl', {}, [part('Konteks', a.context), part('Keputusan', a.decision), part('Alternatif ditolak', a.alternatives), part('Konsekuensi', a.consequences)]),
       ]),
-    ),
-  );
+    ])));
 }
 
 function renderUsage(host) {
   const d = state.data;
-  if (!d.total) return host.replaceChildren($('div', { class: 'empty', text: 'Belum ada entri untuk repo ini.' }));
+  if (!d.total) return host.replaceChildren(empty('Belum ada entri untuk repo ini.'));
 
   // Ringkasan lebih dulu, tabel sesudahnya. Angka yang dicari saat mengurasi
   // adalah "berapa yang tidak pernah terpakai" — kalau itu harus dihitung
   // sendiri dari tabel, panel ini tidak akan dipakai.
-  const pct = d.total ? Math.round((d.used / d.total) * 100) : 0;
-  const summary = $('div', { class: 'row', style: 'gap:10px;margin-bottom:14px;flex-wrap:wrap' }, [
-    $('span', { class: 'chip', text: `${d.total} entri` }),
-    $('span', { class: 'chip', text: `${d.used} pernah dipakai (${pct}%)` }),
-    $('span', { class: 'chip', text: `${d.never} belum pernah` }),
-    $('span', { class: 'chip', text: `${d.hits} penyuntikan total` }),
+  const figure = (n, label) => $('div', {}, [$('b', { text: n }), $('span', { class: 'muted', text: label })]);
+  const summary = $('div', { class: 'figures' }, [
+    figure(num(d.never), 'belum pernah dipakai'),
+    figure(`${Math.round((d.used / d.total) * 100)}%`, `terpakai (${num(d.used)} dari ${num(d.total)} entri)`),
+    figure(num(d.hits), 'kali disuntikkan'),
   ]);
 
-  const hint = $('div', {
-    class: 'muted',
-    style: 'font-size:12px;margin-bottom:10px',
+  // Skala log: segelintir entri bisa punya ratusan hit, dan skala linear akan
+  // membuat semua entri lain tampak sama redupnya.
+  const top = Math.log1p(Math.max(...d.rows.map((r) => r.hits)));
+  const level = (h) => (h ? Math.max(1, Math.ceil((Math.log1p(h) / top) * 4)) : 0);
+  const map = memoryMap(d.rows, (r) => `h${level(r.hits)}`,
+    $('div', { class: 'legend' }, [['h0', 'belum pernah'], ['h1', 'jarang'], ['h4', 'paling sering']]
+      .map(([c, label]) => $('span', {}, [$('span', { class: `sw ${c}` }), label]))),
+    (id) => { state.focus = id; state.q = ''; state.type = null; openTab('entries'); },
+    'Makin terang, makin sering dipakai. Klik sel untuk membuka entrinya.');
+
+  const note = $('p', {
+    class: 'note',
     text:
       'Dihitung dari entri yang benar-benar sampai ke konteks seseorang lewat hook, bukan dari ' +
       'pemanggilan tool. Entri dengan hit tinggi layak di-pin; yang belum pernah terpakai setelah ' +
@@ -320,125 +597,150 @@ function renderUsage(host) {
       'atau memang tidak perlu ada.',
   });
 
-  const rows = d.rows.map((r) =>
+  const t = table(['judul', 'tipe', 'cakupan', 'hit', 'terakhir dipakai', 'diperbarui'], []);
+  const more = paged(t.body, d.rows, (r) =>
     $('tr', {}, [
-      $('td', {}, [
-        $('span', { text: r.title }),
-        r.pinned ? $('span', { class: 'chip', style: 'margin-left:6px', text: 'pin' }) : null,
-      ]),
-      $('td', { text: r.type }),
-      $('td', { text: r.scope === 'branch' ? `branch ${r.branch || '?'}` : 'shared' }),
+      $('td', { class: 'wide' }, [r.title, r.pinned ? $('span', { class: 'tag', style: 'margin-left:9px' }, [icon('pin'), 'pin']) : null]),
+      $('td', {}, $('span', { class: `tag t-${r.type}` }, [$('span', { class: 'sw' }), r.type])),
+      $('td', { class: 'mono', text: r.scope === 'branch' ? `branch ${r.branch || '?'}` : 'shared' }),
       // Nol ditandai, bukan dibiarkan sebagai angka biasa di antara angka lain.
-      $('td', {
-        text: String(r.hits),
-        style: r.hits === 0 ? 'color:#b45309;font-weight:600' : '',
-      }),
-      $('td', { text: r.last_at ? r.last_at.replace('T', ' ').slice(0, 16) : 'belum pernah' }),
-      $('td', { text: (r.updated_at || '').slice(0, 10) }),
-    ]),
-  );
-
-  host.replaceChildren(
-    summary,
-    hint,
-    $('table', {}, [
-      $('thead', {}, $('tr', {}, ['judul', 'tipe', 'cakupan', 'hit', 'terakhir dipakai', 'diperbarui']
-        .map((h) => $('th', { text: h })))),
-      $('tbody', {}, rows),
-    ]),
-  );
+      $('td', { class: `num${r.hits ? '' : ' zero'}`, text: num(r.hits) }),
+      $('td', { class: 'nw', text: r.last_at ? stamp(r.last_at) : 'belum pernah' }),
+      $('td', { class: 'nw', text: (r.updated_at || '').slice(0, 10) }),
+    ]));
+  host.replaceChildren(summary, map, note, t.el, more);
 }
 
 function renderLineage(host) {
-  if (!state.data.length) return host.replaceChildren($('div', { class: 'empty', text: 'Belum ada lineage tercatat.' }));
-  host.replaceChildren(
-    $('table', {}, [
-      $('thead', {}, $('tr', {}, ['branch', 'induk', 'fork', 'merge masuk', 'catatan'].map((h) => $('th', { text: h })))),
-      $('tbody', {}, state.data.map((l) =>
-        $('tr', {}, [l.branch, l.parent_branch || '-', (l.fork_point || '-').slice(0, 10), l.merged_in || '-', l.note || '-']
-          .map((v) => $('td', { text: v })))))
-    ]),
-  );
+  if (!state.data.length) return host.replaceChildren(empty('Belum ada lineage tercatat.'));
+  host.replaceChildren(table(['branch', 'induk', 'fork', 'merge masuk', 'catatan'], state.data.map((l) =>
+    $('tr', {}, [
+      $('td', { class: 'mono', text: l.branch }),
+      $('td', { class: 'mono', text: l.parent_branch || '-' }),
+      $('td', { class: 'mono nw', text: (l.fork_point || '-').slice(0, 10) }),
+      $('td', { class: 'wide', text: l.merged_in || '-' }),
+      $('td', { class: 'wide', text: l.note || '-' }),
+    ]))).el);
 }
 
 function renderAudit(host) {
-  host.replaceChildren(
-    $('table', {}, [
-      $('thead', {}, $('tr', {}, ['waktu', 'oleh', 'aksi', 'repo', 'detail'].map((h) => $('th', { text: h })))),
-      $('tbody', {}, state.data.map((a) =>
-        $('tr', {}, [a.at.replace('T', ' ').slice(0, 19), a.author, a.action, a.repo || '-', a.detail || '-']
-          .map((v) => $('td', { text: v })))))
-    ]),
-  );
+  if (!state.data.length) return host.replaceChildren(empty('Belum ada aktivitas tercatat.'));
+  host.replaceChildren(table(['waktu', 'oleh', 'aksi', 'repo', 'detail'], state.data.map((a) =>
+    $('tr', {}, [
+      $('td', { class: 'nw n', text: stamp(a.at, 19) }),
+      $('td', { text: a.author }),
+      $('td', { class: 'mono nw', text: a.action }),
+      $('td', { class: 'mono', text: a.repo || '-' }),
+      $('td', { class: 'wide', text: a.detail || '-' }),
+    ]))).el);
+}
+
+/* ---------- akses ---------- */
+/* Perintah siap tempel untuk anggota. Dua baris terpisah, bukan digabung `&&`:
+   PowerShell 5.1 bawaan Windows tidak mengenal operator itu. Perintah yang sama
+   dipakai setelah rotasi - install ulang dengan --config mengganti token lama. */
+const setupCommand = (token) => [
+  'claude plugin marketplace add https://github.com/UsepSumaryana/promory.git',
+  `claude plugin install project-memory@bakhija --config memory_url=${location.origin}/mcp --config memory_token=${token}`,
+].join('\n');
+
+/* navigator.clipboard hanya ada di HTTPS dan localhost. Lewat HTTP biasa,
+   teksnya diseleksi lalu disalin dengan execCommand. */
+async function copyFrom(el) {
+  try {
+    await navigator.clipboard.writeText(el.textContent);
+    return true;
+  } catch {
+    getSelection().selectAllChildren(el);
+    return document.execCommand('copy');
+  }
+}
+
+function copyButton(label, el, cls) {
+  const btn = $('button', { type: 'button', class: cls, text: label, 'aria-live': 'polite', onclick: async () => {
+    btn.textContent = (await copyFrom(el)) ? 'Tersalin' : 'Gagal, salin manual';
+    setTimeout(() => { btn.textContent = label; }, 2000);
+  } });
+  return btn;
 }
 
 function showToken(token, name) {
-  const dlg = $('dialog', {}, [
-    $('h3', { text: `Token untuk ${name}` }),
-    $('p', { class: 'muted', text: 'Tampil sekali ini saja — server hanya menyimpan hash-nya. Salin sekarang; kalau hilang, rotasi.' }),
-    $('p', {}, $('code', { text: token })),
-    $('button', { class: 'primary', text: 'Sudah disalin', onclick: () => dlg.close() }),
+  const cmd = $('pre', { text: setupCommand(token) });
+  const tok = $('span', { class: 'mono', text: token });
+  const dlg = dialog(`Setup untuk ${name}`, [
+    $('p', { class: 'muted', text: 'Tampil sekali ini saja — server hanya menyimpan hash-nya. Kirim lewat chat pribadi; perintah ini memuat token. Kalau hilang, rotasi.' }),
+    $('p', { text: 'Tempel di terminal, lalu tutup dan buka lagi Claude Code:' }),
+    cmd,
+    $('p', { class: 'muted', text: 'Kalau PM_MEMORY_TOKEN sudah ada di settings.json miliknya, ganti di sana atau hapus: nilai itu yang dipakai lebih dulu.' }),
+    $('p', {}, ['Token saja: ', tok]),
+    $('div', { class: 'row' }, [
+      copyButton('Salin perintah setup', cmd, 'primary'),
+      copyButton('Salin token', tok),
+      $('button', { type: 'button', text: 'Tutup', onclick: () => dlg.close() }),
+    ]),
+  ], loadTab);
+}
+
+/* Rotasi dan nonaktif langsung memutus akses orang itu, jadi keduanya
+   ditanyakan dulu. */
+function confirmAccess(title, text, label, fn) {
+  const err = $('div');
+  const dlg = dialog(title, [
+    $('p', { text }),
+    err,
+    $('div', { class: 'row' }, [
+      action({ class: 'primary', text: label }, async () => { const done = await fn(); dlg.close(); done?.(); }, (ex) => err.replaceChildren(bannerEl(ex.message))),
+      $('button', { type: 'button', text: 'Batal', onclick: () => dlg.close() }),
+    ]),
   ]);
-  document.body.append(dlg);
-  dlg.addEventListener('close', () => { dlg.remove(); loadTab(); });
-  dlg.showModal();
 }
 
 function renderUsers(host) {
-  const name = $('input', { placeholder: 'nama orang' });
-  const role = $('select', {}, [$('option', { value: 'member', text: 'member' }), $('option', { value: 'admin', text: 'admin' })]);
+  const name = $('input', { placeholder: 'mis. Rani Putri', autocomplete: 'off' });
+  const role = $('select', {}, options(['member', 'admin'], 'member'));
+  const patch = (u, body) => api(`/api/users/${u.id}`, { method: 'PATCH', body: JSON.stringify(body) });
+  const form = $('form', { class: 'invite' }, [
+    field('Nama anggota baru', name), field('Peran', role),
+    $('button', { class: 'primary', type: 'submit', text: 'Buat token', style: 'min-height:40px' }),
+  ]);
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const btn = form.querySelector('button');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/users', { method: 'POST', body: JSON.stringify({ name: name.value, role: role.value }) });
+      showToken(r.token, r.name);
+    } catch (e) { banner(e.message); } finally { btn.disabled = false; }
+  });
   host.replaceChildren(
-    $('div', { class: 'card' }, [
-      $('h3', { text: 'Tambah anggota' }),
-      $('p', { class: 'muted', text: 'Satu token per orang. Nama ini yang muncul sebagai penulis tiap entri, jadi pakai nama orang, bukan nama layanan.' }),
-      $('div', { class: 'row' }, [name, role, $('button', {
-        class: 'primary', text: 'Buat token',
-        onclick: async () => {
-          try {
-            const r = await api('/api/users', { method: 'POST', body: JSON.stringify({ name: name.value, role: role.value }) });
-            showToken(r.token, r.name);
-          } catch (e) { banner(e.message); }
-        },
-      })]),
-    ]),
-    $('div', { id: 'banner' }),
-    $('table', {}, [
-      $('thead', {}, $('tr', {}, ['#', 'nama', 'peran', 'status', 'terakhir aktif', ''].map((h) => $('th', { text: h })))),
-      $('tbody', {}, state.data.map((u) =>
-        $('tr', {}, [
-          $('td', { text: `#${u.id}` }),
-          $('td', { text: u.name }),
-          $('td', { text: u.role }),
-          $('td', { text: u.disabled_at ? 'nonaktif' : 'aktif' }),
-          $('td', { text: u.last_seen_at ? u.last_seen_at.replace('T', ' ').slice(0, 16) : '-' }),
-          $('td', {}, $('div', { class: 'row' }, [
-            $('button', {
-              text: 'Rotasi', onclick: async () => {
-                const r = await api(`/api/users/${u.id}/rotate`, { method: 'POST' });
-                showToken(r.token, r.name);
-              },
-            }),
-            $('button', {
-              text: u.disabled_at ? 'Aktifkan' : 'Nonaktifkan',
-              onclick: async () => {
-                try {
-                  await api(`/api/users/${u.id}`, { method: 'PATCH', body: JSON.stringify({ disabled: !u.disabled_at }) });
-                  loadTab();
-                } catch (e) { banner(e.message); }
-              },
-            }),
-            $('button', {
-              text: u.role === 'admin' ? 'Jadikan member' : 'Jadikan admin',
-              onclick: async () => {
-                try {
-                  await api(`/api/users/${u.id}`, { method: 'PATCH', body: JSON.stringify({ role: u.role === 'admin' ? 'member' : 'admin' }) });
-                  loadTab();
-                } catch (e) { banner(e.message); }
-              },
-            }),
-          ])),
-        ]))),
-    ]),
+    form,
+    $('p', { class: 'note', text: 'Nama ini muncul sebagai penulis tiap entri, jadi pakai nama orang, bukan nama layanan.' }),
+    table(['#', 'nama', 'peran', 'status', 'terakhir aktif', 'tindakan'], state.data.map((u) =>
+      $('tr', {}, [
+        $('td', { class: 'mid n', text: u.id }),
+        $('td', { class: 'mid', text: u.name }),
+        $('td', { class: 'mid', text: u.role }),
+        $('td', { class: 'mid' }, $('span', { class: `state${u.disabled_at ? ' offline' : ''}`, text: u.disabled_at ? 'nonaktif' : 'aktif' })),
+        $('td', { class: 'mid nw n', text: stamp(u.last_seen_at) }),
+        $('td', { class: 'mid nw' }, [
+          $('button', { type: 'button', class: 'quiet', text: 'Rotasi token', onclick: () =>
+            confirmAccess(`Rotasi token ${u.name}`, 'Token lamanya langsung berhenti berlaku. Token baru tampil sekali setelah ini.', 'Rotasi token', async () => {
+              const r = await api(`/api/users/${u.id}/rotate`, { method: 'POST' });
+              return () => showToken(r.token, r.name);
+            }) }),
+          action({ class: 'quiet', text: u.role === 'admin' ? 'Jadikan member' : 'Jadikan admin' }, async () => {
+            await patch(u, { role: u.role === 'admin' ? 'member' : 'admin' });
+            await loadTab();
+          }),
+          u.disabled_at
+            ? action({ class: 'quiet', text: 'Aktifkan' }, async () => { await patch(u, { disabled: false }); await loadTab(); })
+            : $('button', { type: 'button', class: 'quiet danger', text: 'Nonaktifkan', onclick: () =>
+                confirmAccess(`Nonaktifkan ${u.name}`, 'Aksesnya terputus sekarang juga. Entri yang sudah ditulisnya tetap ada.', 'Nonaktifkan', async () => {
+                  await patch(u, { disabled: true });
+                  return loadTab;
+                }) }),
+        ]),
+      ]))).el,
   );
 }
 
@@ -447,46 +749,43 @@ async function render() {
   if (!state.me) {
     try { state.me = await api('/api/me'); } catch (e) { return renderLogin(e.message); }
   }
-  const repos = await api('/api/repos').catch(() => []);
-  if (!state.repo && repos.length) state.repo = repos[0].repo;
+  state.repos = await api('/api/repos').catch(() => []);
+  if (!state.token) return;
+  if (!state.repos.some((r) => r.repo === state.repo)) state.repo = state.repos[0]?.repo ?? null;
 
-  const search = $('input', { placeholder: 'cari judul / isi…', value: state.q, style: 'max-width:280px' });
-  search.addEventListener('input', () => { state.q = search.value; clearTimeout(render._t); render._t = setTimeout(loadTab, 250); });
+  const repo = $('select', {}, state.repos.length
+    ? state.repos.map((r) => $('option', { value: r.repo, text: `${r.repo} (${num(r.entries)})`, ...(r.repo === state.repo ? { selected: 'true' } : {}) }))
+    : $('option', { text: 'Belum ada repo' }));
+  repo.disabled = !state.repos.length;
+  // Memilih repo dari halaman Audit atau Akses berarti ingin melihat repo itu.
+  repo.addEventListener('change', () => { state.repo = repo.value; state.type = null; openTab(PER_REPO.includes(state.tab) ? state.tab : 'entries'); });
+  const link = (id) => $('button', { type: 'button', 'data-tab': id, onclick: () => openTab(id) }, [icon(id), TABS[id][0]]);
 
   document.getElementById('app').replaceChildren(
-    $('header', {}, [
-      $('h1', { text: 'project-memory' }),
-      $('span', { class: 'chip', text: `${state.me.name} · ${state.me.role}` }),
-      $('div', { class: 'grow' }),
-      state.tab === 'entries' ? search : null,
-      $('button', {
-        text: 'Keluar',
-        onclick: () => { localStorage.removeItem('pm_token'); state.token = ''; state.me = null; render(); },
-      }),
-    ]),
-    $('main', {}, [
-      $('aside', {}, [
-        $('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px', text: 'REPO' }),
-        ...(repos.length
-          ? repos.map((r) => $('button', {
-              class: 'repo', 'aria-current': String(r.repo === state.repo),
-              text: `${r.repo} (${r.entries})`,
-              onclick: () => { state.repo = r.repo; render(); },
-            }))
-          : [$('div', { class: 'muted', text: 'Belum ada memory.' })]),
+    $('div', { class: 'shell' }, [
+      $('div', { class: 'side' }, [
+        $('div', { class: 'brand' }, [mark(), $('b', { style: 'font:600 1em var(--display)', text: 'project-memory' })]),
+        field('Repo', repo),
+        $('nav', { 'aria-label': 'Navigasi utama' }, [
+          $('div', { class: 'group', text: 'Repo ini' }), ...PER_REPO.map(link),
+          $('div', { class: 'group', text: 'Seluruh server' }), link('audit'), link('users'),
+        ]),
+        $('div', { class: 'who' }, [
+          $('div', {}, [$('b', { text: state.me.name }), $('span', { class: 'muted', text: state.me.role })]),
+          $('button', {
+            type: 'button', class: 'quiet', text: 'Keluar',
+            onclick: () => { localStorage.removeItem('pm_token'); state.token = ''; state.me = null; render(); },
+          }),
+        ]),
       ]),
-      $('section', {}, [
-        $('div', { class: 'row', style: 'margin-bottom:14px' },
-          TABS.map(([id, label]) => $('button', {
-            class: 'tab', 'aria-selected': String(state.tab === id), text: label,
-            onclick: () => { state.tab = id; render(); },
-          }))),
+      $('main', { class: 'stage' }, [
+        $('div', { id: 'head', class: 'head' }),
         $('div', { id: 'banner' }),
-        $('div', { id: 'content' }),
+        $('div', { id: 'content', class: 'fade' }),
       ]),
     ]),
   );
-  loadTab();
+  openTab(state.tab);
 }
 
 render();
