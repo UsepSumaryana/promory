@@ -14,12 +14,13 @@ Memory proyek **bersama**, per branch, disimpan di server MCP tim — di luar co
 - **ADR**: keputusan arsitektur yang belum terdokumentasi dicatat dengan alternatif yang ditolak dan konsekuensinya. Penomoran otomatis, dan keputusan yang dibatalkan ditandai superseded — tidak pernah dihapus.
 - **Atribusi dan audit**: tiap entri membawa nama penulisnya, dan setiap tulis/hapus tercatat di tabel audit.
 
-## Dua bagian
+## Tiga bagian
 
 | Bagian | Di mana | Fungsi |
 |---|---|---|
 | `server/` | VPS tim | MCP server + GUI admin + SQLite. Lihat [DEPLOY.md](server/DEPLOY.md) |
 | `plugin/` | Mesin tiap anggota | Agent, script lineage, hook, dan konfigurasi MCP |
+| `landing/` | Domain publik | Halaman pengenalan statis, dua bahasa. Tanpa langkah build |
 
 ## Instalasi untuk anggota tim
 

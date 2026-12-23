@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promory: shared memory for Claude Code</title>
+<meta name="description" content="Promory notes what matters in your team’s Claude conversations and brings it back when it’s needed. Lower cost, less waiting.">
+<meta name="theme-color" content="#0a1a21">
+<link rel="canonical" href="https://promory.bakhija.my.id/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Promory: shared memory for Claude Code">
+<meta property="og:description" content="Found once, remembered by the whole team.">
+<meta property="og:url" content="https://promory.bakhija.my.id/">
+<meta property="og:image" content="https://promory.bakhija.my.id/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 256x256">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/main.js"></script>
+</head>
+<body>
+<a class="lewati" href="#awal" data-t="lewati">Skip to content</a>
+<div class="akar">
+<canvas id="kanvas" aria-hidden="true"></canvas>
+
+<header class="atas">
+  <div class="atas-isi">
+    <a class="merek" href="#awal"><svg aria-hidden="true" width="34" height="34" viewBox="47 42 192 192"><path fill="#e07f48" d="M60 100 95 68.5H181A50 50 0 0 1 181 168.5H117.5L146 144Q154 137.5 164 137.5H183A18.75 18.75 0 0 0 183 100Z"/><path fill="#2f86a8" d="M103 116H153L55 208V164A48 48 0 0 1 103 116Z"/></svg>Promory</a>
+    <button type="button" class="menu" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path d="M2 6h20"/><path d="M2 12h20"/><path d="M2 18h20"/></svg></button>
+    <nav id="menu" aria-label="Main">
+      <a href="#biaya" data-t="nBiaya">Lower cost</a>
+      <a href="#waktu" data-t="nWaktu">Less waiting</a>
+      <a href="#fitur" data-t="nFitur">Features</a>
+      <a class="gh" href="https://github.com/UsepSumaryana/promory">GitHub</a>
+      <div class="bahasa" role="group" aria-label="Bahasa / Language">
+        <button type="button" data-bahasa="id" aria-label="Bahasa Indonesia" aria-pressed="false">ID</button>
+        <button type="button" data-bahasa="en" aria-label="English" aria-pressed="true">EN</button>
+      </div>
+      <button type="button" class="jeda" data-t="jeda">Pause animation</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section id="awal" class="gelap">
+  <div class="isi">
+    <h1 data-t="h1">Found once, remembered by the whole team.</h1>
+    <div class="dua awal-dua">
+      <div class="awal-teks">
+        <p class="lead" data-t="lead">Claude is smart, but it forgets when the conversation closes. Promory notes what matters from each one, then brings it back when you or a teammate needs it.</p>
+        <div class="aksi">
+          <a class="tombol" href="#pasang" data-t="pasangBtn">Install Promory</a>
+          <a class="tombol kedua" href="https://github.com/UsepSumaryana/promory" data-t="lihatGh">View on GitHub</a>
+        </div>
+        <p class="kecil" data-t="sel">This logo is made of 1,688 blocks. Each block stands for one note on our own team’s server.</p>
+      </div>
+      <div class="panggung p-awal" data-stage="0"><svg class="cadangan" aria-hidden="true" viewBox="47 62 192 152"><path fill="#e07f48" d="M60 100 95 68.5H181A50 50 0 0 1 181 168.5H117.5L146 144Q154 137.5 164 137.5H183A18.75 18.75 0 0 0 183 100Z"/><path fill="#2f86a8" d="M103 116H153L55 208V164A48 48 0 0 1 103 116Z"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<section id="masalah">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="tumpuk">
+      <h2 class="besar" data-t="h2a">Every new conversation starts from zero.</h2>
+      <p class="teks" data-t="pa">Yesterday Claude understood how your app works. Today you explain it again, and it reads the same files again. Everyone on the team pays for that, in time and in money.</p>
+    </div>
+    <div class="panggung p-masalah" data-stage="1"></div>
+  </div>
+</section>
+
+<section id="simpan" class="gelap">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="simpan-baris">
+      <div class="panggung p-simpan" data-stage="2"></div>
+      <div class="tumpuk">
+        <h2 data-t="h2b">Promory writes down what was hard to find.</h2>
+        <p class="teks" data-t="pb">Business rules, the reason behind a decision, the mistake that once cost an afternoon. Claude writes the note itself, with the name of the person who found it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="biaya" class="gelap">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="dua">
+      <div class="tumpuk">
+        <h2 data-t="h2c">Lower cost: only what fits gets sent.</h2>
+        <p class="teks" data-t="pc">Notes can keep piling up without weighing down each conversation. Send one of these messages and watch which blocks step forward.</p>
+        <div class="pesan" role="group" aria-label="Example messages" data-t-label="contoh">
+          <button type="button" data-tanya="0" aria-pressed="true" data-t="q0">Add a delete button to the orders page</button>
+          <button type="button" data-tanya="1" aria-pressed="false" data-t="q1">Why isn’t the confirmation email sent?</button>
+          <button type="button" data-tanya="2" aria-pressed="false" data-t="q2">ok, go on</button>
+        </div>
+        <div class="jawab" aria-live="polite">
+          <div data-jawab="0"><p data-t="a0">Orders must never be deleted outright, move them to the archive first</p><p data-t="b0">Rule, written by Rani, 12 days ago</p><p data-t="c0">3 notes sent</p></div>
+          <div data-jawab="1" hidden><p data-t="a1">Email is switched off on your own computer, try it on the test site</p><p data-t="b1">Pitfall, written by Dimas, 5 weeks ago</p><p data-t="c1">2 notes sent</p></div>
+          <div data-jawab="2" hidden><p data-t="a2">Nothing to bring up</p><p data-t="b2">This message doesn’t need any notes</p><p data-t="c2">0 notes sent</p></div>
+        </div>
+      </div>
+      <div class="panggung p-biaya" data-stage="3"></div>
+    </div>
+    <figure>
+      <div class="skala" aria-hidden="true"><div></div></div>
+      <figcaption>
+        <div class="kirim"><span data-t="s2n">3,587</span><span data-t="s2">characters at most sent with one message</span></div>
+        <p data-t="s3">The orange line is drawn to true scale. Measured with five questions on 23 December 2026.</p>
+        <div class="simpanan"><span data-t="s1n">1,266,329</span><span data-t="s1">characters stored in our largest project</span></div>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="waktu">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="tumpuk">
+      <h2 data-t="h2d">Less waiting: Claude knows before it starts looking.</h2>
+      <p class="teks" data-t="pd">Matching notes arrive with your message, about a second after you send it. Claude can get straight to the task without exploring your app from the start.</p>
+    </div>
+    <div class="waktu-baris">
+      <div class="angka"><span data-angka="22105">22,105</span><span data-t="n1">times a note was sent into a running conversation since September</span></div>
+      <div class="panggung p-waktu" data-stage="4"></div>
+      <div class="angka"><span data-angka="1594">1,594</span><span data-t="n2">of 1,688 notes have been sent at least once. The dark blocks haven’t yet.</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="bersama" class="gelap">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="bersama-dua">
+      <h2 class="besar" data-t="h2e">Many people, one memory.</h2>
+      <p class="teks" data-t="pe">This morning Rani found a rule about orders. By the afternoon, Dimas’s Claude knows it too. When their work is merged, their notes merge with it.</p>
+    </div>
+    <div class="panggung p-bersama" data-stage="5"></div>
+  </div>
+</section>
+
+<section id="fitur">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="fitur-baris">
+      <div class="lemari">
+        <h2 data-t="h2f">What you get</h2>
+        <div class="panggung p-fitur" data-stage="6"></div>
+      </div>
+      <div class="daftar">
+        <div class="kelompok">
+          <h3 data-t="k1">Remembering</h3>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="true" data-t="f1">Automatic</button></h4>
+            <p data-t="g1">You never have to tell Claude to check its notes.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f2">Follows your work</button></h4>
+            <p data-t="g2">Open a file from another project and that project’s notes come along.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f3">Quiet when it should be</button></h4>
+            <p data-t="g3">A short message like “ok, go on” gets nothing added to it.</p>
+          </div>
+        </div>
+        <div class="kelompok">
+          <h3 data-t="k2">Writing notes</h3>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f4">Remembers why</button></h4>
+            <p data-t="g4">Big decisions are kept with the options you rejected, and the reasons.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f5">No duplicates</button></h4>
+            <p data-t="g5">A note with the same title is updated instead of copied.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f6">Refuses secrets</button></h4>
+            <p data-t="g6">The server rejects text that looks like a password or an access key.</p>
+          </div>
+        </div>
+        <div class="kelompok">
+          <h3 data-t="k3">Keeping it tidy</h3>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f7">Admin page</button></h4>
+            <p data-t="g7">Search and correct notes, organise projects and manage members in the browser.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f8">Knows what’s old</button></h4>
+            <p data-t="g8">Notes older than 120 days are marked for another look.</p>
+          </div>
+          <div class="baris" data-row>
+            <h4><button type="button" aria-pressed="false" data-t="f9">On your own server</button></h4>
+            <p data-t="g9">Every note is stored on a server you choose.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="pasang">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="dua">
+      <div class="tumpuk">
+        <h2 data-t="h2g">Two commands, then reopen Claude Code.</h2>
+        <p class="teks"><span data-t="pg1">Your team needs one Promory server. </span><a href="https://github.com/UsepSumaryana/promory/blob/master/server/DEPLOY.md" data-t="pg2">Follow the server guide</a><span data-t="pg3"> (in Indonesian), create a token for each member on the admin page, then have them paste this into a terminal:</span></p>
+      </div>
+      <div class="panggung p-pasang" data-stage="7"></div>
+    </div>
+    <div class="perintah">
+      <pre tabindex="0">claude plugin marketplace add https://github.com/UsepSumaryana/promory.git
+claude plugin install project-memory@bakhija --config memory_url=<span data-t="url">https://your-server/mcp</span> --config memory_token=<span data-t="tok">your-token</span></pre>
+      <div><button type="button" class="salin" data-t="salin">Copy commands</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="akhir" class="gelap">
+  <div class="alas" aria-hidden="true"></div>
+  <div class="isi">
+    <div class="akhir-baris">
+      <div class="panggung p-akhir" data-stage="8"><svg class="cadangan" aria-hidden="true" viewBox="47 62 192 152"><path fill="#e07f48" d="M60 100 95 68.5H181A50 50 0 0 1 181 168.5H117.5L146 144Q154 137.5 164 137.5H183A18.75 18.75 0 0 0 183 100Z"/><path fill="#2f86a8" d="M103 116H153L55 208V164A48 48 0 0 1 103 116Z"/></svg></div>
+      <div class="akhir-teks">
+        <h2 data-t="h2h">What you find today still helps tomorrow.</h2>
+        <a class="tombol" href="https://github.com/UsepSumaryana/promory" data-t="bukaGh">Open Promory on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><div><span data-t="kaki">Promory, made for Claude Code. Not affiliated with Anthropic.</span><a href="https://github.com/UsepSumaryana/promory">GitHub</a></div></footer>
+</div>
+<script src="/bahasa.js"></script>
+</body>
+</html>
